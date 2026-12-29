@@ -1,6 +1,6 @@
 # Defensive Homelab Blue Team
 
-**Deployment-ready defensive baseline · operational validation in progress**
+**Defensive baseline candidate · native operational validation pending**
 
 A small Raspberry Pi 4 / Docker learning lab for service-health review, Linux telemetry, hardening and evidence-based incident triage. The target is demonstrable Junior SOC / Blue Team practice. **The Raspberry Pi deployment and Exercise 001 remain unverified.** A separate [WSL2 LITE operational pilot](docs/validation-wsl2-2026-11-04.md) records a real local test with unresolved findings.
 
