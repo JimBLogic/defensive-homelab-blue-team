@@ -2,6 +2,8 @@
 
 **Status: IN PROGRESS / NOT VERIFIED**
 
+[Operator walkthrough (English)](operator-guide.md) · [Guía del operador (Español)](operator-guide.es.md)
+
 **Deployment-ready defensive baseline · operational validation in progress**
 
 This is the next operational exercise, not a completed case study. Repository preparation and static checks have been performed; the editing environment has no Docker CLI/daemon, no local baseline endpoints and no live homelab access. No live service-health result is asserted.
