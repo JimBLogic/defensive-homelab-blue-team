@@ -2,7 +2,7 @@
 
 [English](README.md) · [Español](README.es.md) · [JimBLogic portfolio](https://jimblogic.github.io/)
 
-**Defensive monitoring and incident-triage learning lab · operational validation in progress**
+**Deployment-ready defensive baseline · operational validation in progress**
 
 A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/Windows WSL2 learning. It demonstrates how to observe service health, reason about failures, document security boundaries and collect evidence. The Pi deployment and Exercise 001 are not yet verified.
 
@@ -46,7 +46,9 @@ flowchart LR
 
 **FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
 
-**Raspberry Pi:** NOT TESTED. **Completed operational exercises:** none published yet. Only human-reviewed completed reports under `exercises/` count as completed exercises; static tests and the WSL2 pilot cannot close Exercise 001.
+## Operational evidence
+
+**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The term deployment-ready is a design baseline, not a claim of native operational validation.
 
 ## Exercise queue
 

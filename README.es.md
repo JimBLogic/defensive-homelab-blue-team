@@ -2,7 +2,7 @@
 
 [Español](README.es.md) · [English](README.md) · [Portfolio de JimBLogic](https://jimblogic.github.io/)
 
-**Laboratorio de aprendizaje de monitorización defensiva y triaje · validación operativa en curso**
+**Base defensiva preparada para despliegue · validación operativa en curso**
 
 Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en Linux y Windows mediante WSL2. Sirve para observar la salud de los servicios, investigar fallos, documentar límites de seguridad y recopilar evidencia. El despliegue en Pi y el ejercicio 001 siguen sin verificarse.
 
@@ -46,7 +46,9 @@ flowchart LR
 
 **FS-001:** el informe original del 4 de noviembre conserva su valor como observación histórica degradada. La PR #18 sigue en borrador, sin fusionar. La recuperación del día 5 no acredita estabilidad sostenida, almacenamiento físico de Windows, salud de Raspberry Pi ni finalización del ejercicio 001.
 
-**Raspberry Pi:** NO PROBADO. **Ejercicios operativos completados:** ninguno publicado. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001.
+## Evidencia operativa
+
+**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La expresión preparada para despliegue describe el diseño de base, no una validación operativa nativa.
 
 ## Cola de ejercicios
 
