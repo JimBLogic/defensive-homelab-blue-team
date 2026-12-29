@@ -14,7 +14,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 | Consultar evidencia real | [Piloto WSL2 y recuperación FS-001](#cronología-de-evidencia) |
 | Reproducir la rama principal | [Guía de despliegue (EN)](deploy/README.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
-| Seguir los ejercicios de SOC | [Cola de ejercicios](#cola-de-ejercicios) |
+| Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
 
 ## El laboratorio de un vistazo
 
