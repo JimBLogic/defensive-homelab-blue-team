@@ -1,50 +1,76 @@
 # Defensive Homelab Blue Team
 
-**Deployment-ready defensive baseline · operational validation in progress**
+[English](README.md) · [Español](README.es.md) · [JimBLogic portfolio](https://jimblogic.github.io/)
 
-A small Raspberry Pi 4 / Docker learning lab for service-health review, Linux telemetry, hardening and evidence-based incident triage. The target is demonstrable Junior SOC / Blue Team practice. **The Raspberry Pi deployment and Exercise 001 remain unverified.** A separate [WSL2 LITE operational pilot](docs/validation-wsl2-2026-11-04.md) records a real local test with unresolved findings.
+**Defensive monitoring and incident-triage learning lab · operational validation in progress**
 
-| Recruiter question | Inspectable answer |
+A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/Windows WSL2 learning. It demonstrates how to observe service health, reason about failures, document security boundaries and collect evidence. The Pi deployment and Exercise 001 are not yet verified.
+
+## Start here
+
+| I want to… | Go to |
 | --- | --- |
-| What is this? | A reproducible defensive monitoring baseline for a Raspberry Pi 4 with SSD storage. |
-| What is running? | Four core services were observed in a **local Docker Desktop / WSL2 pilot**; the Raspberry Pi target remains **NOT TESTED**. A running WSL2 stack is not proof of Raspberry Pi deployment. |
-| What have I actually operated? | A documented [WSL2 LITE pilot](docs/validation-wsl2-2026-11-04.md) with two observations, metrics and one confirmed filesystem-collector failure. Exercise 001 on the Raspberry Pi remains **IN PROGRESS / NOT VERIFIED**. |
-| What security decisions did I make? | Loopback dashboard bindings, an internal metrics network, rotating logs, explicit image tags, excluded secrets, bounded resources, and disabled optional profiles. Privilege exceptions are documented. |
-| What evidence can I inspect? | Source configuration, repository/CI checks and a **public review draft** of the local WSL2 observations. Private originals remain outside Git; the WSL2 document is not an approved completed exercise. |
-| What is still planned? | Windows / Sysmon telemetry, one external Wazuh learning environment, queries, alert triage, an incident note and detection tuning. Exercises 002–005 are **PLANNED**. |
+| Understand the lab in 90 seconds | [Architecture and status below](#lab-at-a-glance) |
+| Inspect real pilot evidence | [WSL2 observations and FS-001 recovery](#evidence-timeline) |
+| Reproduce the current main branch | [Deployment guide](deploy/README.md) · [Repository checks](#reproduce-and-validate) |
+| Review the guided Windows/Linux candidate | [Pinned candidate quickstart](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (not merged or runtime-validated) |
+| Follow the SOC learning exercises | [Exercise queue](#exercise-queue) |
 
-## Operational evidence
+## Lab at a glance
 
-**No completed operational exercise is published yet.** This section is reserved for human-reviewed reports marked COMPLETED under `exercises/`. The Raspberry Pi's runtime, storage, firewall, handoff and security boundaries remain unverified. CI or a local pilot alone cannot close Exercise 001.
+The LITE Compose configuration has four default services. The diagram describes design intent, not a reconstruction of the physical home network.
 
-## WSL2 pilot (not a completed exercise)
+```mermaid
+flowchart LR
+    H["Authorized Linux / WSL2 host"] --> E["Node Exporter: host metrics"]
+    E --> P["Prometheus: collect and store"]
+    P --> G["Grafana: view and investigate"]
+    U["Uptime Kuma: availability checks"] --> A["Operator: assess evidence"]
+    G --> A
+    B["Local-only management interfaces"] --- G
+    B --- P
+    B --- U
+```
 
-**[2026-11-04 WSL2 LITE validation](docs/validation-wsl2-2026-11-04.md): DEGRADED, public review draft.** This separate environment demonstrates four running services, two timestamped observations and confirmed FS-001 filesystem-telemetry failure. It does **not** establish Raspberry Pi compatibility, production readiness or Exercise 001 completion.
+**Reading the diagram:** Node Exporter supplies Linux engine/host-view metrics to Prometheus; Grafana queries Prometheus. Uptime Kuma separately records availability. The three management interfaces bind to loopback by default; Node Exporter has no published host port and uses an internal metrics network. This is the configured design, not proof of actual firewall or network isolation.
+
+[Detailed architecture and trust boundaries](docs/architecture.md) · [LITE vs FULL](docs/lite-vs-full.md).
+
+## Evidence timeline
+
+| Date / environment | Evidence | Conclusion |
+| --- | --- | --- |
+| 4 Nov 2026 · WSL2 / Docker Desktop | [Four running services; two timestamped observations](docs/validation-wsl2-2026-11-04.md) | Historical pilot recorded degraded filesystem telemetry (FS-001). |
+| 5 Nov 2026 · WSL2 recovery experiment | [PR #18, final functional storage queries](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 positive size series, 9 non-negative available series, 4 non-temporary size series; 0 matching duplicate/mountinfo errors in 58 bounded log lines. Functional recovery verified at observation time. |
+| 29 Dec 2026 · Linux offline candidate | [Pinned validation record](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 unit tests and real Compose rendering reported; no daemon or target runtime exercised. |
+
+**FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
+
+**Raspberry Pi:** NOT TESTED. **Completed operational exercises:** none published yet. Only human-reviewed completed reports under `exercises/` count as completed exercises; static tests and the WSL2 pilot cannot close Exercise 001.
 
 ## Exercise queue
 
 | Exercise | Status | Deliverable |
 | --- | --- | --- |
-| [001 — Baseline Service Health Review](exercises/001-baseline-health-review/README.md) | IN PROGRESS / NOT VERIFIED | Read-only collection, manual review, findings and security-boundary validation. |
-| [002 — Authentication triage](exercises/002-authentication-triage/README.md) | PLANNED | Correlate failed and successful logons with approved test activity. |
+| [001 — Baseline Service Health Review](exercises/001-baseline-health-review/README.md) | IN PROGRESS / NOT VERIFIED | Read-only collection, review, findings and trust-boundary verification. |
+| [002 — Authentication triage](exercises/002-authentication-triage/README.md) | PLANNED | Correlate authentication events with approved test activity. |
 | [003 — Process / PowerShell investigation](exercises/003-process-or-powershell-investigation/README.md) | PLANNED | Reconstruct a process tree and justify classification. |
-| [004 — Network / DNS investigation](exercises/004-network-dns-investigation/README.md) | PLANNED | Correlate controlled DNS / network telemetry with a process. |
-| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | PLANNED | Compare a rule before and after a narrow, tested change. |
+| [004 — Network / DNS investigation](exercises/004-network-dns-investigation/README.md) | PLANNED | Correlate controlled network evidence with a process. |
+| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | PLANNED | Compare a detection rule before and after a narrow tested change. |
 
-All investigations use the [same case template](exercises/_investigation-template.md). ATT&CK mappings require observed behavior, supporting telemetry and stated confidence; a service-health review normally has no ATT&CK mapping.
+Use the [same case template](exercises/_investigation-template.md). ATT&CK mappings require observed behavior, supporting telemetry and stated confidence; a service-health review normally has no ATT&CK mapping.
 
-## Baseline and security decisions
+## Security and privacy decisions
 
-- **LITE** supplies the four core services with conservative resource limits. **FULL** increases limits; cAdvisor (`containers`), AdGuard Home (`dns`) and CrowdSec (`detection`) still require explicit profiles and prior review.
-- Dashboards bind to `127.0.0.1`; Node Exporter and cAdvisor publish no host ports. SSH forwarding is the documented administrative path. These declarations still need runtime and host/firewall verification.
-- `no-new-privileges`, explicit version tags and JSON log rotation are retained. Tags are candidate pins, not immutable digests or proof of ARM64 compatibility.
-- cAdvisor's privileged mode and host mounts are a high-risk exception. A read-only `/var/run` mount can expose the Docker socket. It stays disabled for Exercise 001; Docker's native status and resource commands are sufficient.
-- Node Exporter's host PID namespace and read-only host root are also an explicit exception. [Runtime exceptions and stop conditions](security/runtime-exceptions.md) explain both decisions.
-- Real configuration, credentials, raw logs, DNS histories, packet captures and screenshots stay private. Only reviewed, minimized summaries belong here.
+- LITE supplies four core services with conservative resource limits. FULL increases limits; optional cAdvisor (`containers`), AdGuard Home (`dns`) and CrowdSec (`detection`) profiles require separate review.
+- Management interfaces bind to `127.0.0.1`; Node Exporter and cAdvisor publish no host ports. SSH forwarding is the documented administrative path. Runtime host/firewall validation remains necessary.
+- `no-new-privileges`, explicit candidate image tags, and log rotation are configured. Tags alone do not prove immutable digests or ARM64 support.
+- Node Exporter's host PID namespace and read-only host-root bind are explicit exceptions. cAdvisor's privileged mode and host mounts are higher-risk (even a read-only `/var/run` mount can expose the Docker socket) and remain disabled for Exercise 001. See [runtime exceptions and stop conditions](security/runtime-exceptions.md).
+- Real credentials, configurations, raw logs, DNS histories, packet captures and device-specific screenshots stay private. Publish only reviewed, minimized summaries.
 
-## Run the next review
+## Reproduce and validate
 
-Follow the [deployment guide](deploy/README.md), then run this **on the authorized homelab host** using the same mode as the deployed stack:
+The current `main` branch is the manual baseline. Start with the [deployment and prerequisites guide](deploy/README.md). On an authorized Linux lab host, after setting up the matching stack, the existing read-only review entry point is:
 
 ```bash
 cd deploy
@@ -53,25 +79,23 @@ cd deploy
 python3 scripts/baseline-health-review.py --mode lite --output /tmp/baseline-health-review.json
 ```
 
-The collector does not start, stop, install or reconfigure services. It projects known fields into a sanitized report, refuses output inside the checkout, suppresses raw errors and never auto-completes an exercise. Exit code `2` means incomplete/manual checks; `1` means a failed check. Review the report and the private UI/logs, then finish [001's completion criteria](exercises/001-baseline-health-review/README.md).
+The collector does not install, start, stop or reconfigure services. It projects known fields into a sanitized report, refuses output inside the checkout, and never auto-completes an exercise. Exit code 2 means incomplete/manual checks; 1 means a failed check. Review the report privately before completing [Exercise 001](exercises/001-baseline-health-review/README.md).
 
-## Repository checks and learning path
+For source validation from the repository root:
 
 ```bash
 ./deploy/scripts/validate-repository.sh
 python3 -m unittest discover -s tests -v
 ```
 
-Compose rendering requires Docker Compose; use `REQUIRE_COMPOSE=1` to fail if it is unavailable. [Validation record](docs/validation-2026-10-08.md) separates repository checks from unverified deployment. [SIEM / telemetry roadmap](docs/siem-telemetry-roadmap.md) defines one initial Windows + Sysmon → external Wazuh path. Other platforms remain deferred.
+Compose rendering requires Docker Compose; use `REQUIRE_COMPOSE=1` to fail when unavailable. See [historical validation](docs/validation-2026-10-08.md). For the separate Windows/WSL2 and native Linux guided candidate, consult the pinned quickstart above. Do not confuse offline validation with successful native deployment.
 
-## Reference documents
+## Reference library
 
-- [Architecture and trust boundaries](docs/architecture.md)
-- [Deployment and safe profile activation](deploy/README.md)
-- [LITE vs FULL](docs/lite-vs-full.md) · [candidate image pins](docs/version-matrix.md)
-- [Roadmap](docs/roadmap.md) · [lessons learned](docs/lessons-learned.md)
-- [Hardening](security/hardening-checklist.md) · [logging](security/logging-and-monitoring.md) · [backups and restore](security/backup-strategy.md)
-- [Tool-selection rationale](blue-team-tools/tool-selection.md) · [Bitcoin / Lightning privacy lessons](bitcoin-security/opsec-notes.md)
-- [Evidence handling and sanitisation](exercises/SANITISATION.md) · [security policy](SECURITY.md)
+[Roadmap](docs/roadmap.md) · [SIEM / telemetry roadmap](docs/siem-telemetry-roadmap.md) · [Image version matrix](docs/version-matrix.md) · [Lessons learned](docs/lessons-learned.md)
 
-**Build less. Operate more. Evidence > architecture diagrams.**
+[Hardening](security/hardening-checklist.md) · [Logging and monitoring](security/logging-and-monitoring.md) · [Backups and restore](security/backup-strategy.md) · [Tool selection](blue-team-tools/tool-selection.md) · [Bitcoin / Lightning privacy lessons](bitcoin-security/opsec-notes.md)
+
+[Evidence sanitisation](exercises/SANITISATION.md) · [Security reporting](SECURITY.md)
+
+**Build less. Operate more. Evidence > claims.**

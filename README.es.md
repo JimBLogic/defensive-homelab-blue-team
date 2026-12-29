@@ -1,0 +1,101 @@
+# Defensive Homelab Blue Team
+
+[Español](README.es.md) · [English](README.md) · [Portfolio de JimBLogic](https://jimblogic.github.io/)
+
+**Laboratorio de aprendizaje de monitorización defensiva y triaje · validación operativa en curso**
+
+Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en Linux y Windows mediante WSL2. Sirve para observar la salud de los servicios, investigar fallos, documentar límites de seguridad y recopilar evidencia. El despliegue en Pi y el ejercicio 001 siguen sin verificarse.
+
+## Empieza aquí
+
+| Quiero… | Dónde empezar |
+| --- | --- |
+| Entender el laboratorio en 90 segundos | [Arquitectura y estado](#el-laboratorio-de-un-vistazo) |
+| Consultar evidencia real | [Piloto WSL2 y recuperación FS-001](#cronología-de-evidencia) |
+| Reproducir la rama principal | [Guía de despliegue (EN)](deploy/README.md) · [Comprobaciones](#reproducir-y-validar) |
+| Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
+| Seguir los ejercicios de SOC | [Cola de ejercicios](#cola-de-ejercicios) |
+
+## El laboratorio de un vistazo
+
+La configuración Compose LITE incluye cuatro servicios por defecto. El diagrama representa el diseño, no la red física doméstica.
+
+```mermaid
+flowchart LR
+    H["Equipo Linux / WSL2 autorizado"] --> E["Node Exporter: métricas del equipo"]
+    E --> P["Prometheus: recopilar y guardar"]
+    P --> G["Grafana: visualizar e investigar"]
+    U["Uptime Kuma: comprobar disponibilidad"] --> A["Operador: evaluar evidencia"]
+    G --> A
+    B["Interfaces de administración locales"] --- G
+    B --- P
+    B --- U
+```
+
+**Cómo leerlo:** Node Exporter aporta métricas de la vista del motor/equipo Linux a Prometheus y Grafana consulta Prometheus. Uptime Kuma registra disponibilidad por separado. Las tres interfaces de gestión se limitan a loopback por defecto; Node Exporter no publica puertos en el equipo y usa una red interna de métricas. Es el diseño configurado, no una prueba del aislamiento físico o del firewall.
+
+[Arquitectura y límites de confianza (EN)](docs/architecture.md) · [LITE frente a FULL (EN)](docs/lite-vs-full.md).
+
+## Cronología de evidencia
+
+| Fecha / entorno | Evidencia | Conclusión |
+| --- | --- | --- |
+| 4 nov 2026 · WSL2 / Docker Desktop | [Cuatro servicios en marcha y dos observaciones fechadas (EN)](docs/validation-wsl2-2026-11-04.md) | Piloto histórico degradado por telemetría de almacenamiento FS-001. |
+| 5 nov 2026 · recuperación WSL2 | [PR #18, últimas comprobaciones funcionales (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 series de tamaño positivo, 9 de capacidad disponible no negativa, 4 de tamaño no temporal; 0 errores coincidentes en 58 líneas de registro acotadas. Recuperación funcional verificada en ese momento. |
+| 29 dic 2026 · candidata offline Linux | [Registro de validación anclado (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 pruebas unitarias y renderizado real de Compose registrados; sin motor Docker ni ejecución en plataformas objetivo. |
+
+**FS-001:** el informe original del 4 de noviembre conserva su valor como observación histórica degradada. La PR #18 sigue en borrador, sin fusionar. La recuperación del día 5 no acredita estabilidad sostenida, almacenamiento físico de Windows, salud de Raspberry Pi ni finalización del ejercicio 001.
+
+**Raspberry Pi:** NO PROBADO. **Ejercicios operativos completados:** ninguno publicado. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001.
+
+## Cola de ejercicios
+
+| Ejercicio | Estado | Entregable |
+| --- | --- | --- |
+| [001 — Revisión de salud de servicios (EN)](exercises/001-baseline-health-review/README.md) | EN CURSO / SIN VERIFICAR | Recogida de solo lectura, revisión, conclusiones y límites de confianza. |
+| [002 — Triaje de autenticación (EN)](exercises/002-authentication-triage/README.md) | PLANIFICADO | Correlacionar eventos de autenticación con actividad de prueba autorizada. |
+| [003 — Investigación de procesos / PowerShell (EN)](exercises/003-process-or-powershell-investigation/README.md) | PLANIFICADO | Reconstruir árbol de procesos y justificar clasificación. |
+| [004 — Investigación de red / DNS (EN)](exercises/004-network-dns-investigation/README.md) | PLANIFICADO | Correlacionar evidencia de red controlada con un proceso. |
+| [005 — Ajuste de reglas de detección (EN)](exercises/005-detection-rule-tuning/README.md) | PLANIFICADO | Comparar una regla antes y después de un cambio acotado y probado. |
+
+Se usa la [misma plantilla de investigación (EN)](exercises/_investigation-template.md). Las correspondencias ATT&CK requieren comportamiento observado, telemetría y confianza declarada; una revisión de salud no suele requerir una correspondencia ATT&CK.
+
+## Decisiones de seguridad y privacidad
+
+- LITE incluye cuatro servicios con límites conservadores. FULL eleva límites; los perfiles opcionales cAdvisor (`containers`), AdGuard Home (`dns`) y CrowdSec (`detection`) requieren revisión separada.
+- Las interfaces de administración se enlazan a `127.0.0.1`; Node Exporter y cAdvisor no publican puertos en el equipo. La vía de administración documentada es SSH con reenvío de puertos. Falta validar en ejecución el equipo y firewall.
+- Se configuran `no-new-privileges`, etiquetas de imagen candidatas y rotación de registros. Las etiquetas por sí solas no prueban digests inmutables ni compatibilidad ARM64.
+- El espacio de PID y el montaje de raíz de solo lectura de Node Exporter son excepciones explícitas. El modo privilegiado de cAdvisor y sus montajes tienen mayor riesgo (incluso un montaje de solo lectura de `/var/run` puede exponer el socket Docker) y permanecen desactivados para el ejercicio 001. Consulta [excepciones y condiciones de parada (EN)](security/runtime-exceptions.md).
+- Las credenciales reales, configuraciones, registros sin filtrar, historiales DNS, capturas de tráfico y pantallas específicas del equipo permanecen privados. Publica únicamente resúmenes revisados y minimizados.
+
+## Reproducir y validar
+
+La rama `main` actual es la base manual. Empieza por la [guía de despliegue y requisitos (EN)](deploy/README.md). En un equipo Linux de laboratorio autorizado, una vez configurado el entorno correspondiente, este es el punto de entrada existente para revisar en solo lectura:
+
+```bash
+cd deploy
+./scripts/preflight-check.sh lite
+./scripts/verify-stack.sh lite
+python3 scripts/baseline-health-review.py --mode lite --output /tmp/baseline-health-review.json
+```
+
+El recolector no instala, inicia, detiene ni reconfigura servicios. Proyecta campos conocidos en un informe saneado, impide guardarlo dentro del repositorio y no completa ejercicios automáticamente. Código de salida 2: comprobaciones incompletas/manuales; 1: comprobación fallida. Revisa el informe de forma privada antes de terminar el [ejercicio 001 (EN)](exercises/001-baseline-health-review/README.md).
+
+Para validar el código desde la raíz del repositorio:
+
+```bash
+./deploy/scripts/validate-repository.sh
+python3 -m unittest discover -s tests -v
+```
+
+El renderizado Compose exige Docker Compose; usa `REQUIRE_COMPOSE=1` para fallar si no está disponible. Consulta [validación histórica (EN)](docs/validation-2026-10-08.md). Para la candidata guiada independiente de Windows/WSL2 y Linux nativo, usa la guía anclada anterior. Validar offline no equivale a desplegar en hardware físico.
+
+## Biblioteca de referencia
+
+[Hoja de ruta (EN)](docs/roadmap.md) · [SIEM y telemetría (EN)](docs/siem-telemetry-roadmap.md) · [Matriz de imágenes (EN)](docs/version-matrix.md) · [Lecciones aprendidas (EN)](docs/lessons-learned.md)
+
+[Hardening (EN)](security/hardening-checklist.md) · [Registros y monitorización (EN)](security/logging-and-monitoring.md) · [Copias y restauración (EN)](security/backup-strategy.md) · [Selección de herramientas (EN)](blue-team-tools/tool-selection.md) · [Lecciones de privacidad Bitcoin/Lightning (EN)](bitcoin-security/opsec-notes.md)
+
+[Saneamiento de evidencia (EN)](exercises/SANITISATION.md) · [Comunicación de problemas de seguridad (EN)](SECURITY.md)
+
+**Construir menos. Operar más. Evidencia por encima de las afirmaciones.**
