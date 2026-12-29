@@ -14,7 +14,7 @@ A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/W
 | Inspect real pilot evidence | [WSL2 observations and FS-001 recovery](#evidence-timeline) |
 | Reproduce the current main branch | [Deployment guide](deploy/README.md) · [Repository checks](#reproduce-and-validate) |
 | Review the guided Windows/Linux candidate | [Pinned candidate quickstart](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (not merged or runtime-validated) |
-| Follow the SOC learning exercises | [Exercise queue](#exercise-queue) |
+| Run the next SOC exercise | [Operator walkthrough (EN/ES)](exercises/001-baseline-health-review/operator-guide.md) · [Exercise queue](#exercise-queue) |
 
 ## Lab at a glance
 
