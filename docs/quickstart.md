@@ -79,15 +79,20 @@ check Docker Desktop/Engine availability. Use Git clone (not ZIP) so validation
 can record an exact source revision and check ignored/tracked files.
 
 ```bash
-cd ~
-git clone https://github.com/JimBLogic/defensive-homelab-blue-team.git
-cd defensive-homelab-blue-team
+cd ~ && git clone https://github.com/JimBLogic/defensive-homelab-blue-team.git &&
+cd defensive-homelab-blue-team &&
+git checkout --detach c25269c33b56ea23169003f38b5c10c8da1fb4bc &&
 git rev-parse HEAD
-bash Run-Homelab.sh prepare
-bash Run-Homelab.sh check
-bash Run-Homelab.sh pull
-bash Run-Homelab.sh start
-bash Run-Homelab.sh status
+```
+
+Stop unless the SHA printed is exactly `c25269c33b56ea23169003f38b5c10c8da1fb4bc` (the revision of the recorded static tests). The later documentation-only correction does not change that tested launcher. Do not copy the commands below if checkout fails. Run each stage separately, checking its result before continuing; `&&` also stops the sequence on failure.
+
+```bash
+bash Run-Homelab.sh prepare &&
+bash Run-Homelab.sh check &&
+bash Run-Homelab.sh pull &&
+bash Run-Homelab.sh start &&
+bash Run-Homelab.sh status &&
 bash Run-Homelab.sh collect
 ```
 
