@@ -42,6 +42,10 @@ All investigations use the [same case template](exercises/_investigation-templat
 - Node Exporter's host PID namespace and read-only host root are also an explicit exception. [Runtime exceptions and stop conditions](security/runtime-exceptions.md) explain both decisions.
 - Real configuration, credentials, raw logs, DNS histories, packet captures and screenshots stay private. Only reviewed, minimized summaries belong here.
 
+## Guided quickstart
+
+Use the [Windows 11 / WSL2 and Raspberry Pi / Linux guide](docs/quickstart.md) for a common LITE launcher, explicit prerequisite checks, private preparation, image pull, start, status, collection and stop. These guided targets are candidates pending live verification. Legacy deployments are not modified.
+
 ## Run the next review
 
 Follow the [deployment guide](deploy/README.md), then run this **on the authorized homelab host** using the same mode as the deployed stack:

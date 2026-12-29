@@ -2,7 +2,7 @@
 
 **Deployment-ready defensive baseline · operational validation in progress**
 
-This guide describes configured behavior. No live deployment has been verified in the published exercises.
+New installations can use the [guided cross-platform LITE quickstart](../docs/quickstart.md). This guide retains the legacy manual steps and describes configured behavior. No live deployment has been verified in the published exercises.
 
 This deployment now uses the Compose v2 file set below instead of the previous single `docker-compose.yml` entry point:
 

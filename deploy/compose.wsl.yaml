@@ -1,0 +1,7 @@
+# Guided Docker Desktop / WSL2 candidate. The same read-only host-root
+# exception is retained, but mount propagation is private. These are Linux
+# engine/VM metrics, not Windows physical-host metrics.
+services:
+  node-exporter:
+    volumes:
+      - /:/host:ro,rprivate

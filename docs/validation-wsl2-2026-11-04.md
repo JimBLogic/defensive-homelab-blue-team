@@ -4,7 +4,7 @@
 **Result:** DEGRADED - operating with known telemetry gaps and incomplete manual review  
 **Environment:** Ubuntu WSL2 / Docker Desktop; LITE profile  
 **Reviewed source revision:** `b3658b8`  
-**Publication:** Public review draft in PR #13; not merged or approved as a completed exercise
+**Publication:** Published via [PR #13](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/13), merged on 2026-11-04; not a completed exercise
 
 ## Scope and setup
 
@@ -64,4 +64,4 @@ Repository validation (including Compose LITE/FULL rendering) and **29/29 Python
 
 This pilot demonstrates real local service operation and a reproducible failure investigation. It **does not** establish a production-ready deployment, completed investigation/handoff, Raspberry Pi compatibility or completion of [Exercise 001](../exercises/001-baseline-health-review/README.md).
 
-**Review disposition:** Public draft only. Human publication review and PR approval remain pending; do not label Exercise 001 COMPLETED based on this WSL2 pilot.
+**Review disposition:** Historical pilot published in PR #13. Merge is not proof of completed exercise or independent evidence review; do not label Exercise 001 COMPLETED based on this WSL2 pilot.

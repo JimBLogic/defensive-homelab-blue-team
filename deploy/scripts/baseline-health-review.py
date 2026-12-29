@@ -200,12 +200,19 @@ def metric_values(response):
 
 
 class Review:
-    def __init__(self, mode="lite", profiles=()):
+    def __init__(self, mode="lite", profiles=(), guided_platform=None):
         self.mode = mode
         self.profiles = tuple(profiles)
         self.checks = []
+        self.guided_platform = guided_platform
+        if guided_platform not in (None, "native", "wsl") or (guided_platform and (mode != "lite" or profiles)):
+            raise ValueError("invalid guided configuration")
         self.compose = ["docker", "compose", "--env-file", ".env", "-f", "compose.yaml",
                         "-f", f"compose.{mode}.yaml"]
+        if guided_platform:
+            self.compose += ["-p", "defensive-homelab-guided-" + guided_platform]
+            if guided_platform == "wsl":
+                self.compose += ["-f", "compose.wsl.yaml"]
         for profile in profiles:
             self.compose += ["--profile", profile]
 
@@ -416,7 +423,8 @@ class Review:
                 "collected_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "repository_revision": revision,
                 "collector_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                "mode": self.mode, "profiles": list(self.profiles), "checks": self.checks}
+                "mode": self.mode, "profiles": list(self.profiles),
+                 "guided_platform": self.guided_platform, "checks": self.checks}
 
 
 def write_report(report, output):
@@ -439,15 +447,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("lite", "full"), default="lite")
     parser.add_argument("--profile", choices=tuple(OPTIONAL.values()), action="append", default=[])
+    parser.add_argument("--guided-platform", choices=("native", "wsl"),
+                        help="Use the explicitly selected guided LITE project and overlay.")
     parser.add_argument("--output", help="New report outside the checkout; omitted means sanitized stdout.")
     args = parser.parse_args()
+    if args.guided_platform and (args.mode != "lite" or args.profile):
+        parser.error("guided platform requires LITE without optional profiles")
     if args.profile and args.mode != "full":
         parser.error("optional profiles require full mode")
     try:
         # Check the output boundary before touching the daemon.
         if args.output and Path(args.output).expanduser().resolve().is_relative_to(ROOT):
             raise Unavailable()
-        report = Review(args.mode, sorted(set(args.profile))).collect()
+        report = Review(args.mode, sorted(set(args.profile)), args.guided_platform).collect()
         write_report(report, args.output)
     except Exception:
         # Privacy boundary: even unexpected failures must not emit a traceback

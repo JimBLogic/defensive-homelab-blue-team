@@ -93,6 +93,13 @@ def compose_issues(base, full, lite, env):
     return issues
 
 
+def wsl_overlay_issues(overlay):
+    # The sole reviewed WSL difference is the private propagation of the
+    # already approved read-only Node Exporter host-root bind.
+    expected = {"services": {"node-exporter": {"volumes": ["/:/host:ro,rprivate"]}}}
+    return [] if overlay == expected else ["unexpected WSL overlay change"]
+
+
 def headings(text):
     counts = {}
     result = set()
@@ -161,10 +168,11 @@ def validate(root=ROOT):
     issues = []
     deploy = root / "deploy"
     files = {name: yaml.safe_load((deploy / name).read_text()) for name in (
-        "compose.yaml", "compose.lite.yaml", "compose.full.yaml")}
+        "compose.yaml", "compose.lite.yaml", "compose.full.yaml", "compose.wsl.yaml")}
     env = dict(line.split("=", 1) for line in (deploy / ".env.example").read_text().splitlines()
                if line and not line.startswith("#") and "=" in line)
     issues += compose_issues(files["compose.yaml"], files["compose.full.yaml"], files["compose.lite.yaml"], env)
+    issues += wsl_overlay_issues(files["compose.wsl.yaml"])
     for path in root.rglob("*.py"):
         if ".git" not in path.parts:
             try:

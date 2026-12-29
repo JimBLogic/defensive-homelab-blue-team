@@ -22,6 +22,10 @@ required_files=(
   deploy/compose.yaml
   deploy/compose.lite.yaml
   deploy/compose.full.yaml
+  deploy/compose.wsl.yaml
+  Run-Homelab.sh
+  deploy/scripts/homelab.py
+  docs/quickstart.md
   deploy/.env.example
   deploy/README.md
   README.md
@@ -77,7 +81,7 @@ else
   if rg -q '0\.0\.0\.0:|\[::\]:' \
     "$repo_root/deploy/compose.yaml" \
     "$repo_root/deploy/compose.lite.yaml" \
-    "$repo_root/deploy/compose.full.yaml"; then
+    "$repo_root/deploy/compose.full.yaml" "$repo_root/deploy/compose.wsl.yaml"; then
     fail 'Compose publishes a service on all host interfaces'
   else
     pass 'no all-interface Compose bindings found'
@@ -86,7 +90,7 @@ else
   if rg -q --pcre2 '^\s*ports:\s*\[\s*"(?!127\.0\.0\.1:)' \
     "$repo_root/deploy/compose.yaml" \
     "$repo_root/deploy/compose.lite.yaml" \
-    "$repo_root/deploy/compose.full.yaml"; then
+    "$repo_root/deploy/compose.full.yaml" "$repo_root/deploy/compose.wsl.yaml"; then
     fail 'inline Compose port binding is not explicitly loopback-only'
   else
     pass 'inline Compose port bindings are loopback-only'
@@ -95,7 +99,7 @@ else
   if rg -q --pcre2 '^\s*-\s*"(?!127\.0\.0\.1:)[^"/]*:[0-9]+(?:/(?:tcp|udp))?"\s*$' \
     "$repo_root/deploy/compose.yaml" \
     "$repo_root/deploy/compose.lite.yaml" \
-    "$repo_root/deploy/compose.full.yaml"; then
+    "$repo_root/deploy/compose.full.yaml" "$repo_root/deploy/compose.wsl.yaml"; then
     fail 'multiline Compose port binding is not explicitly loopback-only'
   else
     pass 'multiline Compose port bindings are loopback-only'
@@ -182,6 +186,7 @@ if command -v ruby >/dev/null 2>&1; then
     "$repo_root/deploy/compose.yaml" \
     "$repo_root/deploy/compose.lite.yaml" \
     "$repo_root/deploy/compose.full.yaml" \
+    "$repo_root/deploy/compose.wsl.yaml" \
     "$repo_root/deploy/prometheus/prometheus.yml" \
     "$repo_root/deploy/grafana/provisioning/datasources/prometheus.yml" \
     || fail 'YAML parsing failed'
@@ -202,6 +207,7 @@ for relative in [
     'deploy/compose.yaml',
     'deploy/compose.lite.yaml',
     'deploy/compose.full.yaml',
+    'deploy/compose.wsl.yaml',
     'deploy/prometheus/prometheus.yml',
     'deploy/grafana/provisioning/datasources/prometheus.yml',
 ]:
@@ -239,6 +245,11 @@ if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; 
       fail "default service set unavailable for $mode"
     fi
   done
+  if (cd "$deploy_dir" && docker compose --env-file .env.example -f compose.yaml -f compose.lite.yaml -f compose.wsl.yaml -p defensive-homelab-guided-wsl config --quiet >/dev/null 2>&1); then
+    pass 'Compose renders for guided WSL LITE'
+  else
+    fail 'guided WSL Compose render failed'
+  fi
   if (cd "$deploy_dir" && docker compose --env-file .env.example -f compose.yaml -f compose.full.yaml --profile containers --profile dns --profile detection config --quiet >/dev/null 2>&1); then
     pass 'Compose renders for all explicit optional profiles'
   else
