@@ -38,6 +38,8 @@ These are counts derived from **collectively passed declared expectations**, not
 
 Examples: with two omissions, the original fires once during the gap and is already firing when a new low value arrives; the 60-second condition does not fire during the gap and takes two additional minutes to fire after fresh evidence returns. With four omissions the 120- and 180-second conditions initially allow a warning but lose continuity later and require a new duration. A warning disappearing is still not evidence of healthy capacity.
 
+The [verification record](../../../docs/synthetic-soc-validation-2026-12-30.md) links the three-platform CI evidence. The visual parity test checks all 50 cells in each matrix representation against the reference model, across both languages and accessible descriptions; it is not additional engine evidence.
+
 ## What we learned, and what we did not
 
 Restricting sample age trades warnings based on retained samples against continuity of the warning condition. In this fixed design the original retains its low observation for all four omitted minutes because the last sample remains in Prometheus's default lookback interval. Explicit stale markers, other evaluation cadences, real scrape latency, actual storage behavior, outage impact and different thresholds are **not** represented by this matrix. The distinct stale fixture is covered in the [earlier comparison](freshness-comparison.md), not conflated with omitted samples.

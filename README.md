@@ -65,7 +65,7 @@ flowchart LR
 | 29 Dec 2026 · Linux offline candidate | [Pinned validation record](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 unit tests and real Compose rendering reported; no daemon or target runtime exercised. |
 | 30 Dec 2026 · synthetic rule evaluation | [Storage capacity case and counterexamples](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) | 8 groups, 43 declared assertions; 20 original + 23 supplements. No real disk or operational alerts. |
 | 30 Dec 2026 · separate freshness comparison | [Warning and sample-age trade-off](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-comparison.md) | 5 groups, 69 declared assertions, offline aggregate SUCCESS on three hosted platforms. No live tuning. |
-| 30 Dec 2026 · bounded synthetic sensitivity study | [25-cell comparison](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-sensitivity.md) | 5 groups, 209 declared expectations; local aggregate SUCCESS. No real-world rate or optimal threshold inferred. |
+| 30 Dec 2026 · bounded synthetic sensitivity study | [25-cell comparison](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-sensitivity.md) | 5 groups, 209 declared expectations; local and hosted aggregate SUCCESS on three platforms. [Verification record](docs/synthetic-soc-validation-2026-12-30.md). No real-world rate or optimal threshold inferred. |
 
 **FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
 
