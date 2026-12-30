@@ -34,9 +34,10 @@ The crucial distinction is at minute 4. A disappearance of the alert does not by
 
 ## Reproduce
 
-Use the official [Prometheus 3.13.1 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) for the applicable platform, verify the release archive checksum before extracting, and put `promtool` on PATH. Windows PowerShell, WSL2 and Linux can use the same commands from this directory; Windows/Pi execution has not yet been verified.
+Use the official [Prometheus 3.13.1 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) for the applicable platform, verify the release archive checksum before extracting, and put `promtool` on PATH. Windows PowerShell, WSL2 and Linux can use the same commands from the repository root; Windows/Pi execution has not yet been verified.
 
 ```sh
+cd tests/fixtures/synthetic-capacity
 promtool --version
 promtool check rules alert.rules.yml
 promtool test rules alert.test.yml
@@ -48,14 +49,14 @@ No running Prometheus server, Docker, scrape target, remote endpoint or real dis
 
 | Check | Result |
 | --- | --- |
-| Exact fixture revision | [2191947](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/21919472694f47305510db62067754ba78630d4b/exercises/005-detection-rule-tuning/synthetic-capacity) |
+| Exact fixture revision | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
 | Verified tool | Promtool 3.13.1, Linux amd64; official release archive SHA-256 `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
 | Rule parser | SUCCESS: 1 rules found |
 | Unit fixtures | SUCCESS, 4 named groups: 11 firing-state expectations and 9 PromQL expectations (20 declared assertions total) |
 | Rule SHA-256 | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
 | Fixture SHA-256 | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
 
-The runner reports aggregate SUCCESS, not a separate numbered result for each assertion. These are unit-level expected-vs-observed checks, not 20 real alerts or 20 devices. See [rule](alert.rules.yml) and [fixture](alert.test.yml). References: [Prometheus rule unit tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) and [alerting rule semantics](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
+The runner reports aggregate SUCCESS, not a separate numbered result for each assertion. These are unit-level expected-vs-observed checks, not 20 real alerts or 20 devices. See [rule](../../../tests/fixtures/synthetic-capacity/alert.rules.yml) and [fixture](../../../tests/fixtures/synthetic-capacity/alert.test.yml). References: [Prometheus rule unit tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) and [alerting rule semantics](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
 
 ## Triage worksheet (synthetic only)
 
