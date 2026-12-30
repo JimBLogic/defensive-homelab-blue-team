@@ -1,5 +1,7 @@
 # Reproducible Compose File Set
 
+[English](README.md) · [Español](README.es.md) · [Home](../README.md)
+
 **Deployment-ready defensive baseline · operational validation in progress**
 
 This guide describes configured behavior. No live deployment has been verified in the published exercises.

@@ -1,5 +1,7 @@
 # Architecture
 
+[English](architecture.md) · [Español](architecture.es.md) · [Home](../README.md)
+
 **Deployment-ready defensive baseline · operational validation in progress**
 
 This page documents preparation and design decisions. Live operation is not evidenced until an exercise is actually performed and reviewed.

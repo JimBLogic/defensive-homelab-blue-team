@@ -12,7 +12,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 | --- | --- |
 | Entender el laboratorio en 90 segundos | [Arquitectura y estado](#el-laboratorio-de-un-vistazo) |
 | Consultar evidencia real | [Piloto WSL2 y recuperación FS-001](#cronología-de-evidencia) |
-| Reproducir la rama principal | [Guía de despliegue (EN)](deploy/README.md) · [Comprobaciones](#reproducir-y-validar) |
+| Reproducir la rama principal | [Guía de despliegue](deploy/README.es.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
 | Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
 | Explorar una prueba offline de reglas verificada | [Alerta sintética de almacenamiento (ES/EN)](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) (no evidencia operativa) |
@@ -35,7 +35,7 @@ flowchart LR
 
 **Cómo leerlo:** Node Exporter aporta métricas de la vista del motor/equipo Linux a Prometheus y Grafana consulta Prometheus. Uptime Kuma registra disponibilidad por separado. Las tres interfaces de gestión se limitan a loopback por defecto; Node Exporter no publica puertos en el equipo y usa una red interna de métricas. Es el diseño configurado, no una prueba del aislamiento físico o del firewall.
 
-[Arquitectura y límites de confianza (EN)](docs/architecture.md) · [LITE frente a FULL (EN)](docs/lite-vs-full.md).
+[Arquitectura y límites de confianza](docs/architecture.es.md) · [LITE frente a FULL](docs/lite-vs-full.es.md).
 
 ## Cronología de evidencia
 
@@ -73,7 +73,7 @@ Se usa la [misma plantilla de investigación (EN)](exercises/_investigation-temp
 
 ## Reproducir y validar
 
-La rama `main` actual es la base manual. Empieza por la [guía de despliegue y requisitos (EN)](deploy/README.md). En un equipo Linux de laboratorio autorizado, una vez configurado el entorno correspondiente, este es el punto de entrada existente para revisar en solo lectura:
+La rama `main` actual es la base manual. Empieza por la [guía de despliegue y requisitos](deploy/README.es.md). En un equipo Linux de laboratorio autorizado, una vez configurado el entorno correspondiente, este es el punto de entrada existente para revisar en solo lectura:
 
 ```bash
 cd deploy
