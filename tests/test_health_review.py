@@ -101,6 +101,24 @@ class PrivacyAndCorrectness(unittest.TestCase):
                 else:
                     probe.assert_not_called()
 
+    def test_grafana_http_success_is_distinct_from_datasource_evidence(self):
+        cfg = config()
+        cfg["services"]["grafana"]["environment"] = {
+            "GF_SECURITY_ADMIN_USER": "FIXTURE_USER", "GF_SECURITY_ADMIN_PASSWORD": "FIXTURE_ONLY"}
+        for url, status, expected in (("http://prometheus:9090", "OK", ("PASS", "PASS")),
+                                      ("http://prometheus:9090", "ERROR", ("PASS", "FAIL")),
+                                      ("http://other.invalid", "OK", ("FAIL", "PASS"))):
+            with self.subTest(url=url, status=status):
+                review = health.Review()
+                replies = [{"database": "ok"},
+                           {"uid": "prometheus", "type": "prometheus", "access": "proxy", "url": url},
+                           {"status": status, "message": "PRIVATE_DETAILS"}]
+                with patch.object(health, "http", side_effect=replies):
+                    review.grafana(cfg)
+                self.assertEqual([x["status"] for x in review.checks], ["PASS", *expected])
+                self.assertNotIn("FIXTURE_", json.dumps(review.checks))
+                self.assertNotIn("PRIVATE_DETAILS", json.dumps(review.checks))
+
     def test_projection_has_no_arbitrary_runtime_strings(self):
         facts = health.runtime_projection(container(), "grafana", config())
         output = json.dumps(facts)
