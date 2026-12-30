@@ -8,7 +8,7 @@
 
 La regla sintética original puede seguir evaluando un valor retenido aunque no llegue una nueva medición. ¿Qué ocurre si, además, exigimos que los valores bajos sean recientes? Conservamos la original y probamos una alternativa **experimental** con las mismas series ficticias. Su antigüedad máxima admisible es de 60 segundos, inclusive; mantiene los dos minutos de duración y el umbral por debajo del 15 %. Son parámetros ilustrativos, no una política recomendada para sistemas de archivos.
 
-![Dos cronologías sintéticas diferentes comparan la alerta original con una condición de antigüedad de 60 segundos; la ausencia de alerta no acredita normalidad](../../../media/synthetic-capacity-freshness.es.svg)
+![Tres casos sintéticos distintos comparan la alerta original con una condición de antigüedad de 60 segundos; la ausencia de alerta no acredita normalidad](../../../media/synthetic-capacity-freshness.es.svg)
 
 ## Qué comprobó el motor real sin conexión
 
@@ -23,7 +23,7 @@ Promtool 3.13.1 en Linux amd64 evaluó [la regla original](../../../tests/fixtur
 | B · vuelve un 14 % reciente en el minuto 4 | Activa | Pendiente en 4 y 5; activa en 6 | Llega evidencia reciente, pero se reinicia la duración experimental. |
 | C · 14 % retenido, antigüedad exactamente 60 s en el minuto 3 | Activa | Activa | El margen de antigüedad incluye los 60 segundos. |
 | D · 15 %, −5 %, 110 % o etiqueta ajena | No activa | No activa | Límite, valor inválido o fuera de alcance; inválido no significa normal. |
-| E · marca `stale` explícita en minutos 4–5 | No activa | No activa | Telemetría ausente; no concluir que hay capacidad adecuada. |
+| E · marca `stale` explícita en 4; muestra omitida en 5 (ausente en ambos) | No activa | No activa | Telemetría ausente; no concluir que hay capacidad adecuada. |
 | E · vuelve un valor bajo reciente en 6 y persiste | Activa en 8 | Activa en 8 | Ambas alertas exigen una nueva duración tras obsolescencia explícita. |
 
 Los cinco grupos contienen **42 comprobaciones de alertas activas y 27 de consultas (69 declaradas)**. El analizador de ambas reglas devolvió SUCCESS (una regla por archivo); el archivo de comparación devolvió SUCCESS agregado. Los archivos ya publicados se conservan: estas comprobaciones se añaden a las 43 declaradas anteriores, no las sustituyen.

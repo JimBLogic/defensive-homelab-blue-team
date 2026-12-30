@@ -8,7 +8,7 @@
 
 The original synthetic rule can continue to evaluate a retained value even if no new measurement arrives. What happens if low values also need to be recent? We retained the original, then tested an **experimental** alternative using the same scripted series. Its maximum allowed sample age is 60 seconds, inclusive; the two-minute duration and below-15% threshold remain unchanged. These are illustrative parameters, not a recommended filesystem policy.
 
-![Two different synthetic timelines compare the original warning with a 60-second sample-age condition; a missing warning is not evidence of healthy capacity](../../../media/synthetic-capacity-freshness.en.svg)
+![Three distinct synthetic cases compare the original warning with a 60-second sample-age condition; a missing warning is not evidence of healthy capacity](../../../media/synthetic-capacity-freshness.en.svg)
 
 ## What the actual offline engine checked
 
@@ -23,7 +23,7 @@ Promtool 3.13.1 on Linux amd64 evaluated [the original rule](../../../tests/fixt
 | B · fresh 14% returns at minute 4 | Firing | Pending at 4 and 5; firing at 6 | Fresh evidence returns, but the experimental duration has restarted. |
 | C · retained 14%, age exactly 60 s at minute 3 | Firing | Firing | The age allowance includes 60 seconds. |
 | D · 15%, −5%, 110% or unrelated label | Not firing | Not firing | Boundary, invalid or out of scope; invalid does not mean normal. |
-| E · explicit stale at minutes 4–5 | Not firing | Not firing | Absent telemetry; do not conclude capacity is adequate. |
+| E · explicit stale at 4; omitted sample at 5 (absent both) | Not firing | Not firing | Absent telemetry; do not conclude capacity is adequate. |
 | E · fresh low returns at 6; persists | Firing at 8 | Firing at 8 | Both warnings require a new duration after explicit staleness. |
 
 The five groups contain **42 firing-state expectations and 27 query expectations (69 declared)**. Both rule parsers returned SUCCESS (one rule each); the comparison file returned aggregate SUCCESS. The previously published files are unchanged: this comparison is additional, not a replacement for their 43 declared assertions.
