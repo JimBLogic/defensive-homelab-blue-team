@@ -75,7 +75,7 @@ The deployment does not assume a particular SSD device name, filesystem, or moun
 ## 4. Prerequisites
 
 - A maintained 64-bit Raspberry Pi Linux installation.
-- Docker Engine installed from trusted, official guidance.
+- Docker Engine installed from trusted, official guidance: [Debian installation](https://docs.docker.com/engine/install/debian/) or [Docker Desktop WSL 2 backend](https://docs.docker.com/desktop/features/wsl/) for the separate Windows pilot. Choose the supported path for the host, not both.
 - Docker Compose v2 plugin.
 - Git for retrieving the repository.
 - SSH access from `<ADMIN_WORKSTATION>` if dashboards will be viewed remotely.
@@ -217,6 +217,8 @@ cAdvisor should not appear until its reviewed target file is enabled with the `c
 5. Keep dashboard labels sanitized and do not publish screenshots yet.
 
 ## 15. Optional Profiles
+
+The [official Docker Compose profiles reference](https://docs.docker.com/reference/compose-file/profiles/) explains profile selection; the configured lab policy below is stricter than a general deployment example.
 
 FULL alone keeps all optional profiles disabled. Review [runtime exceptions](../security/runtime-exceptions.md) before any activation. Existing containers from an older FULL revision may remain running; inspect them privately and explicitly stop unwanted services without deleting volumes.
 

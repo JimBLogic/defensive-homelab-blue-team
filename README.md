@@ -19,7 +19,7 @@ A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/W
 
 ## Lab at a glance
 
-The LITE Compose configuration has four default services. The diagram describes design intent, not a reconstruction of the physical home network.
+The LITE Compose configuration has four default services. This repository's Mermaid diagram is a project-specific illustration of design intent, not an upstream vendor diagram, screenshot, or reconstruction of the physical home network.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
     B --- U
 ```
 
-**Reading the diagram:** Node Exporter supplies Linux engine/host-view metrics to Prometheus; Grafana queries Prometheus. Uptime Kuma separately records availability. The three management interfaces bind to loopback by default; Node Exporter has no published host port and uses an internal metrics network. This is the configured design, not proof of actual firewall or network isolation.
+**Reading the diagram:** [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) supplies Linux engine/host-view metrics to [Prometheus](https://prometheus.io/docs/introduction/overview/); [Grafana queries Prometheus](https://grafana.com/docs/grafana/latest/datasources/prometheus/). [Uptime Kuma](https://github.com/louislam/uptime-kuma) separately records availability. The three management interfaces bind to loopback by default; Node Exporter has no published host port and uses an internal metrics network. This is the configured design, not proof of actual firewall or network isolation.
 
 [Detailed architecture and trust boundaries](docs/architecture.md) · [LITE vs FULL](docs/lite-vs-full.md).
 

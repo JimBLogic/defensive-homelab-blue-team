@@ -75,7 +75,7 @@ El despliegue no presupone un nombre de dispositivo SSD, sistema de archivos ni 
 ## 4. Requisitos previos
 
 - Una instalación Linux de 64 bits mantenida para Raspberry Pi.
-- Docker Engine instalado siguiendo documentación oficial y fiable.
+- Docker Engine instalado siguiendo documentación oficial y fiable: [instalación en Debian](https://docs.docker.com/engine/install/debian/) o [motor WSL 2 de Docker Desktop](https://docs.docker.com/desktop/features/wsl/) para el piloto independiente de Windows. Elige la vía compatible con el equipo, no ambas.
 - Complemento Docker Compose v2.
 - Git para obtener el repositorio.
 - Acceso SSH desde `<ADMIN_WORKSTATION>` si los paneles se consultarán a distancia.
@@ -217,6 +217,8 @@ cAdvisor no debería aparecer hasta habilitar su archivo de destino revisado med
 5. Mantén saneadas las etiquetas de los paneles y aún no publiques capturas.
 
 ## 15. Perfiles opcionales
+
+La [referencia oficial de perfiles de Docker Compose](https://docs.docker.com/reference/compose-file/profiles/) explica cómo se seleccionan perfiles; la política de este laboratorio es más restrictiva que un ejemplo de despliegue general.
 
 FULL por sí solo conserva todos los perfiles opcionales desactivados. Revisa las [excepciones de ejecución (EN)](../security/runtime-exceptions.md) antes de cualquier activación. Puede que sigan ejecutándose contenedores de una revisión FULL anterior; revísalos de forma privada y detén explícitamente los servicios no deseados sin eliminar volúmenes.
 
