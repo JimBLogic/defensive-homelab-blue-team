@@ -1,6 +1,6 @@
 # Skills and evidence
 
-[Español](skills-and-evidence.es.md) · [Homelab overview](../README.md)
+[Español](skills-and-evidence.es.md) · [Homelab overview](../README.md) · [Verification record](synthetic-soc-validation-2026-12-30.md)
 
 A quick guide for reviewers and learners: five defensive capabilities, each linked to evidence or a reproducible procedure, not a claim of professional SOC employment.
 

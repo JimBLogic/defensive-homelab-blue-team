@@ -38,6 +38,8 @@ Son recuentos derivados de **expectativas declaradas superadas en agregado**, no
 
 Ejemplos: con dos omisiones, la original está activa en una evaluación durante la interrupción y sigue activa cuando llega un nuevo valor bajo; la condición de 60 segundos no se activa durante la interrupción y tarda dos minutos adicionales en activarse tras volver la evidencia reciente. Con cuatro omisiones, los límites de 120 y 180 segundos permiten inicialmente un aviso, pero pierden continuidad más tarde y exigen una nueva duración. Que desaparezca una alerta sigue sin ser evidencia de capacidad normal.
 
+El [registro de verificación](../../../docs/synthetic-soc-validation-2026-12-30.es.md) enlaza la evidencia de CI en las tres plataformas. La prueba de correspondencia visual comprueba las 50 celdas de cada representación de las matrices con el modelo de referencia, en ambos idiomas y sus descripciones accesibles; no es evidencia adicional del motor.
+
 ## Qué aprendimos y qué no
 
 Restringir la antigüedad de las muestras implica una contrapartida entre alertas basadas en valores retenidos y continuidad de la condición de alerta. En este diseño fijo, la regla original conserva su observación baja durante los cuatro minutos omitidos porque la última muestra sigue dentro del intervalo de búsqueda retrospectiva por defecto de Prometheus. Las marcas explícitas `stale`, otras frecuencias de evaluación, retrasos reales de recopilación, comportamiento del almacenamiento, impacto de interrupciones y otros umbrales **no** están representados en esta matriz. El caso separado con marca de obsolescencia se cubre en la [comparación anterior](freshness-comparison.es.md), no se confunde con muestras omitidas.

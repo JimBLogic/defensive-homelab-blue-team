@@ -1,6 +1,6 @@
 # Competencias y evidencia
 
-[English](skills-and-evidence.md) · [Vista general del laboratorio](../README.es.md)
+[English](skills-and-evidence.md) · [Vista general del laboratorio](../README.es.md) · [Registro de verificación](synthetic-soc-validation-2026-12-30.es.md)
 
 Guía rápida para quienes evalúan el proyecto o quieren aprender: cinco competencias defensivas vinculadas a evidencia o a procedimientos reproducibles, no a una afirmación de experiencia laboral SOC.
 
