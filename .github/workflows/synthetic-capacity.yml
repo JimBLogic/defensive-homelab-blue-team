@@ -15,6 +15,8 @@ on:
       - 'tests/test_synthetic_freshness.py'
       - 'tests/run_freshness_sensitivity.py'
       - 'tests/test_freshness_sensitivity.py'
+      - 'tests/test_sensitivity_visual_parity.py'
+      - 'tests/test_bilingual_evidence.py'
   pull_request:
     paths:
       - '.github/workflows/synthetic-capacity.yml'
@@ -29,6 +31,8 @@ on:
       - 'tests/test_synthetic_freshness.py'
       - 'tests/run_freshness_sensitivity.py'
       - 'tests/test_freshness_sensitivity.py'
+      - 'tests/test_sensitivity_visual_parity.py'
+      - 'tests/test_bilingual_evidence.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +57,8 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
           python3 -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
+          python3 -B -m unittest discover -s tests -p test_sensitivity_visual_parity.py -v
+          python3 -B -m unittest discover -s tests -p test_bilingual_evidence.py -v
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
@@ -86,6 +92,8 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
           python3 -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
+          python3 -B -m unittest discover -s tests -p test_sensitivity_visual_parity.py -v
+          python3 -B -m unittest discover -s tests -p test_bilingual_evidence.py -v
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
@@ -106,19 +114,34 @@ jobs:
     name: Synthetic fixture on windows-amd64
     runs-on: windows-2025
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: "training checkout"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 1
           persist-credentials: false
           show-progress: false
+          path: "training checkout"
       - name: Check Python and runner guards (no downloads)
         run: |
+          if ((Get-Location).Path -notlike "*training checkout") { throw "Expected checkout directory with a space" }
+          Write-Host "PASS: native Windows source checkout path contains a space"
           python --version
+          if ($LASTEXITCODE -ne 0) { throw "Python version check failed" }
           python -B -m unittest discover -s tests -p test_synthetic_runner.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_synthetic_runner.py failed" }
           python -B -m unittest discover -s tests -p test_synthetic_report.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_synthetic_report.py failed" }
           python -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_synthetic_freshness.py failed" }
           python -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_freshness_sensitivity.py failed" }
+          python -B -m unittest discover -s tests -p test_sensitivity_visual_parity.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_sensitivity_visual_parity.py failed" }
+          python -B -m unittest discover -s tests -p test_bilingual_evidence.py -v
+          if ($LASTEXITCODE -ne 0) { throw "test_bilingual_evidence.py failed" }
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python -B tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $env:RUNNER_TEMP "synthetic-capacity-report.json")
