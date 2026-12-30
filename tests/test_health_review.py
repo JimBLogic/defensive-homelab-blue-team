@@ -47,6 +47,78 @@ def container(role="grafana"):
 
 
 class PrivacyAndCorrectness(unittest.TestCase):
+    def test_missing_or_malformed_counters_do_not_become_clean_observations(self):
+        for field, value in (("RestartCount", None), ("RestartCount", True),
+                             ("RestartCount", -1), ("RestartCount", 1.1),
+                             ("OOMKilled", None), ("OOMKilled", "false")):
+            with self.subTest(field=field, value=value):
+                item = container()
+                section = item if field == "RestartCount" else item["State"]
+                if value is None:
+                    section.pop(field)
+                else:
+                    section[field] = value
+                review = health.Review()
+                review.runtime("grafana", item, config())
+                state = next(c for c in review.checks if c["check"] == "grafana.state")
+                self.assertEqual(state["status"], "NOT_VERIFIED")
+                key = "restart_count" if field == "RestartCount" else "oom_killed"
+                self.assertIsNone(state["facts"][key])
+
+    def test_only_a_unique_running_matching_service_can_be_probed(self):
+        cfg = config()
+        for case in ("missing", "duplicate", "stopped", "wrong-port", "other-image", "ok"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / ".env").touch(mode=0o600)
+                item = container()
+                if case == "stopped":
+                    item["State"].update(Status="exited", Running=False)
+                if case == "wrong-port":
+                    item["NetworkSettings"]["Ports"]["3000/tcp"][0]["HostPort"] = "3111"
+                if case == "other-image":
+                    item["Config"]["Image"] = "example/other:1.0.0"
+                items = {"missing": [], "duplicate": [item, item]}.get(case, [item])
+
+                def stub(args, **_):
+                    if args[1] == "info":
+                        return "{}"
+                    if args[1] == "compose":
+                        return json.dumps(cfg)
+                    if args[1] == "ps":
+                        return "fixture" if items else ""
+                    if args[1] == "inspect":
+                        return json.dumps(items)
+                    raise health.Unavailable()
+
+                with patch.dict(os.environ, {"DOCKER_HOST": "unix:///fixture.sock"}, clear=True), \
+                        patch.object(health.shutil, "which", return_value="/fixture/docker"), \
+                        patch.object(health, "DEPLOY", root), patch.object(health, "command", side_effect=stub), \
+                        patch.object(health, "http") as probe:
+                    health.Review().collect()
+                if case == "ok":
+                    probe.assert_called_once_with(3000, "/api/health")
+                else:
+                    probe.assert_not_called()
+
+    def test_grafana_http_success_is_distinct_from_datasource_evidence(self):
+        cfg = config()
+        cfg["services"]["grafana"]["environment"] = {
+            "GF_SECURITY_ADMIN_USER": "FIXTURE_USER", "GF_SECURITY_ADMIN_PASSWORD": "FIXTURE_ONLY"}
+        for url, status, expected in (("http://prometheus:9090", "OK", ("PASS", "PASS")),
+                                      ("http://prometheus:9090", "ERROR", ("PASS", "FAIL")),
+                                      ("http://other.invalid", "OK", ("FAIL", "PASS"))):
+            with self.subTest(url=url, status=status):
+                review = health.Review()
+                replies = [{"database": "ok"},
+                           {"uid": "prometheus", "type": "prometheus", "access": "proxy", "url": url},
+                           {"status": status, "message": "PRIVATE_DETAILS"}]
+                with patch.object(health, "http", side_effect=replies):
+                    review.grafana(cfg)
+                self.assertEqual([x["status"] for x in review.checks], ["PASS", *expected])
+                self.assertNotIn("FIXTURE_", json.dumps(review.checks))
+                self.assertNotIn("PRIVATE_DETAILS", json.dumps(review.checks))
+
     def test_projection_has_no_arbitrary_runtime_strings(self):
         facts = health.runtime_projection(container(), "grafana", config())
         output = json.dumps(facts)
@@ -235,6 +307,61 @@ class PrivacyAndCorrectness(unittest.TestCase):
             health.http(70000, "/")
         self.assertIsNone(health.NoRedirect().redirect_request(None, None, None, None, None,
                                                                "http://PRIVATE_URL_SENTINEL/"))
+
+    def test_kuma_known_loopback_dashboard_redirect(self):
+        redirect = health.urllib.error.HTTPError(
+            "http://127.0.0.1:3001/", 302, "Found", {"Location": "/dashboard"}, None)
+        ready = io.BytesIO(b"<html>ok</html>")
+        ready.status = 200
+        with patch.object(health.urllib.request, "build_opener") as builder:
+            builder.return_value.open.side_effect = [redirect, ready]
+            self.assertTrue(health.http(
+                3001, "/", as_json=False, expected_redirect="/dashboard"))
+            requests = [call.args[0].full_url
+                        for call in builder.return_value.open.call_args_list]
+        self.assertEqual(requests, [
+            "http://127.0.0.1:3001/", "http://127.0.0.1:3001/dashboard"])
+
+    def test_kuma_redirect_rejects_external_or_unexpected_locations(self):
+        locations = ("//outside.example/dashboard", "https://outside.example/dashboard",
+                     "http://127.0.0.1:3001/dashboard", "/dashboard?token=SECRET_SENTINEL",
+                     "/dashboard/", "/login", "/")
+        for location in locations:
+            with self.subTest(location=location):
+                redirect = health.urllib.error.HTTPError(
+                    "http://127.0.0.1:3001/", 302, "Found",
+                    {"Location": location}, None)
+                with patch.object(health.urllib.request, "build_opener") as builder:
+                    builder.return_value.open.side_effect = redirect
+                    with self.assertRaises(health.Unavailable):
+                        health.http(3001, "/", as_json=False,
+                                    expected_redirect="/dashboard")
+                    self.assertEqual(builder.return_value.open.call_count, 1)
+
+    def test_kuma_redirect_policy_never_forwards_credentials_or_loops(self):
+        with self.assertRaises(health.Unavailable):
+            health.http(3001, "/", credentials=("user", "SECRET_SENTINEL"),
+                        as_json=False, expected_redirect="/dashboard")
+        for code in (301, 307, 308):
+            with self.subTest(code=code):
+                redirect = health.urllib.error.HTTPError(
+                    "http://127.0.0.1:3001/", code, "Other",
+                    {"Location": "/dashboard"}, None)
+                with patch.object(health.urllib.request, "build_opener") as builder:
+                    builder.return_value.open.side_effect = redirect
+                    with self.assertRaises(health.Unavailable):
+                        health.http(3001, "/", as_json=False,
+                                    expected_redirect="/dashboard")
+        first = health.urllib.error.HTTPError(
+            "http://127.0.0.1:3001/", 302, "Found", {"Location": "/dashboard"}, None)
+        second = health.urllib.error.HTTPError(
+            "http://127.0.0.1:3001/dashboard", 302, "Found",
+            {"Location": "//outside.example/"}, None)
+        with patch.object(health.urllib.request, "build_opener") as builder:
+            builder.return_value.open.side_effect = [first, second]
+            with self.assertRaises(health.Unavailable):
+                health.http(3001, "/", as_json=False, expected_redirect="/dashboard")
+            self.assertEqual(builder.return_value.open.call_count, 2)
 
     def test_cli_output_failure_does_not_print_private_path(self):
         output = io.StringIO()

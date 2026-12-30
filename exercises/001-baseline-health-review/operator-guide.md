@@ -40,6 +40,116 @@ flowchart TD
 
 The [commands and queries](queries-or-commands.md) are the manual reference. For the unmerged candidate, use only its pinned instructions; the commands are not interchangeable. Collector exit 0 means recorded checks passed, 1 means at least one check failed, and 2 means incomplete/unavailable/manual checks; neither exit 0 nor a running container is an exercise completion certificate.
 
+## 2.1. Collect two private LITE samples
+
+**Windows 11.** In PowerShell, check that Ubuntu shows version 2 and open that distribution. Stop and record a blocker if WSL2 or Docker Desktop integration is missing. Do not install a second engine. Use the Linux home directory outside Windows-mounted drives.
+
+```powershell
+wsl --list --verbose
+wsl --status
+wsl -d Ubuntu
+```
+
+**Ubuntu on WSL2 and native Linux.** In a regular interactive Bash session, from the root of the deployed revision, record the following results privately. Check for Python 3.9 or later, Compose v2 and a local Linux engine. Stop if you find unexplained configuration changes, a different project, optional profiles or an additional mount override the collector does not account for. Keep any private WSL2 exception and use only applicable manual queries. Docker Desktop measures its Linux VM. Raspberry Pi requires a separate on-device review.
+
+```bash
+git rev-parse HEAD
+git status --short
+python3 --version
+docker info --format '{{.OSType}}/{{.Architecture}}'
+docker compose version
+```
+
+Privately confirm the identity of the lab and all four containers before A and after B. Allow at least five minutes of steady operation before A to populate the CPU query window. Run each block separately. Collector exit 2 is normal when manual checks remain. Stop if the report was not created. For a failure, keep the evidence and decide whether it is safe to continue. Do not restart or repair anything between samples.
+
+### Path A · Existing LITE with both standard Compose files
+
+Use this path only if the project, `compose.yaml`, `compose.lite.yaml` and private environment all match. Create a new directory. Stop if the command does not print its path.
+
+```bash
+umask 077
+pair_dir="$(mktemp -d "$HOME/health-001.XXXXXXXX")"
+test -n "$pair_dir" && test -d "$pair_dir" && printf '%s\n' "$pair_dir"
+```
+
+```bash
+a="$pair_dir/A.json"
+b="$pair_dir/B.json"
+python3 deploy/scripts/baseline-health-review.py --mode lite --output "$a"
+printf 'A exit = %s\n' "$?"
+test -s "$a" && date -u
+```
+
+If A exists and it is safe to continue, allow five minutes before B.
+
+```bash
+sleep 300
+python3 deploy/scripts/baseline-health-review.py --mode lite --output "$b"
+printf 'B exit = %s\n' "$?"
+test -s "$b" && date -u
+```
+
+### Path B · Guided candidate already installed
+
+From the pinned guided revision above, check the four services. If the status is unexpected, stop before collecting A. Each collection creates a separate private directory.
+
+```bash
+bash Run-Homelab.sh status
+```
+
+```bash
+bash Run-Homelab.sh collect
+printf 'A exit = %s\n' "$?"
+```
+
+Check the first file before continuing.
+
+```bash
+sleep 300
+bash Run-Homelab.sh collect
+printf 'B exit = %s\n' "$?"
+```
+
+When prompted, enter the absolute local paths to the two `health-review.json` files without quotes. Use the two `run-context.json` files only for a private comparison of versions. They contain context rather than observations.
+
+```bash
+read -r -p 'A (health-review.json) > ' a
+read -r -p 'B (health-review.json) > ' b
+```
+
+### Both paths · Compare A and B offline
+
+In the same terminal, enter the root of the checkout that contains the [comparison tool](../../deploy/scripts/compare-health-reviews.py). This can be a separate copy to preserve a guided installation. Keep the deployed revision unchanged. The tool only reads the two reports and prints a local summary.
+
+```bash
+python3 deploy/scripts/compare-health-reviews.py "$a" "$b"
+printf 'A/B exit = %s\n' "$?"
+```
+
+| Exit | Action |
+| --- | --- |
+| 0 · `READY_FOR_REVIEW` | Review BH-01–14. The exercise remains in progress. |
+| 1 · `FINDINGS` | Review failures, restart increases or OOM. An increase alone cannot establish cause. Check `incomplete` too. |
+| 2 · `INCOMPLETE` | Some observations are unavailable or a counter decreased. A null value means missing evidence. |
+| 3 · `INVALID_PAIR` | Check original private files, UTC order, minimum 300-second separation, revision, collector hash and platform. Keep both originals. |
+
+The hash identifies the collector. Equal counters cannot establish continuity. Document interruptions if a container was recreated, the machine changed or its clock was adjusted. Older reports may represent absent counters as zero. Check them privately. Translated Docker Desktop mounts still require manual review.
+
+### Cross-checks and limits
+
+- **Prometheus.** In *Targets* inspect both jobs, one active instance each, errors and age of the last scrape. In *Query* cross-check the values below and the [CPU, memory and capacity queries](queries-or-commands.md). The first three should each return a single series with value 1. Compare useful filesystems in both samples. A positive count alone cannot identify Docker storage or resolve FS-001.
+- **Grafana.** In *Explore* select the Prometheus datasource, check its health and compare a metric on a real panel against the same query and UTC window. Keep labels private.
+- **Kuma.** Review an existing approved Prometheus readiness monitor, its interval, heartbeats and interruptions between A and B. The local dashboard redirect confirms HTTP reachability only. Record NOT VERIFIED if history is insufficient.
+- **Resources and trust boundaries.** Review OOM, restarts, CPU, memory as a percentage of the limit, actual volumes, retention, bounded logs, ports, users and privileges. Record the decision before the simulated handoff.
+
+```promql
+up{job="prometheus"}
+up{job="node-exporter"}
+node_scrape_collector_success{job="node-exporter",collector="filesystem"}
+count(node_filesystem_size_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs"} > 0)
+count(node_filesystem_avail_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs"} >= 0)
+```
+
 ## 3. Decide what the observations mean
 
 | Observation | Disposition |

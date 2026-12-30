@@ -40,6 +40,116 @@ flowchart TD
 
 Las [consultas y comandos (EN)](queries-or-commands.md) son la referencia manual. Para la candidata sin fusionar usa únicamente sus instrucciones ancladas: los comandos no son intercambiables. Código de salida del recolector 0: comprobaciones registradas correctas; 1: alguna comprobación fallida; 2: comprobaciones incompletas/no disponibles/manuales. Ni el código 0 ni un contenedor en marcha acreditan por sí solos que el ejercicio se haya completado.
 
+## 2.1. Recoge dos muestras privadas de LITE
+
+**Windows 11.** En PowerShell comprueba que Ubuntu indica versión 2 y abre esa distribución. Si falta WSL2 o la integración de Docker Desktop, detente y registra el bloqueo. No instales otro motor. Usa el directorio personal de Linux, fuera de las unidades de Windows.
+
+```powershell
+wsl --list --verbose
+wsl --status
+wsl -d Ubuntu
+```
+
+**Ubuntu en WSL2 y Linux nativo.** En una sesión Bash interactiva normal, desde la raíz de la revisión usada para desplegar, anota estos resultados en privado. Comprueba Python 3.9 o posterior, Compose v2 y motor Linux local. Si hay cambios de configuración sin explicar, otro proyecto, perfiles opcionales o un archivo de montaje adicional que el recolector no contempla, detente. Conserva cualquier excepción local de WSL2 y sigue solo las consultas manuales compatibles. Las métricas de Docker Desktop describen su máquina virtual. La Raspberry Pi exige otra revisión en el dispositivo.
+
+```bash
+git rev-parse HEAD
+git status --short
+python3 --version
+docker info --format '{{.OSType}}/{{.Architecture}}'
+docker compose version
+```
+
+Confirma en privado la identidad del laboratorio y de los cuatro contenedores antes de A y después de B. Espera al menos cinco minutos de funcionamiento estable antes de A para que la consulta de CPU tenga muestras. Ejecuta los bloques por separado. El código 2 del recolector es habitual cuando falta revisión manual. Si no se creó el informe, detente. Si hay un fallo, conserva la evidencia y decide si es seguro seguir. No reinicies ni repares nada entre muestras.
+
+### Vía A · LITE existente con los dos archivos Compose estándar
+
+Usa esta vía únicamente si coinciden proyecto, `compose.yaml`, `compose.lite.yaml` y entorno privado. Crea un directorio nuevo. Si no aparece su ruta, detente.
+
+```bash
+umask 077
+pair_dir="$(mktemp -d "$HOME/health-001.XXXXXXXX")"
+test -n "$pair_dir" && test -d "$pair_dir" && printf '%s\n' "$pair_dir"
+```
+
+```bash
+a="$pair_dir/A.json"
+b="$pair_dir/B.json"
+python3 deploy/scripts/baseline-health-review.py --mode lite --output "$a"
+printf 'A exit = %s\n' "$?"
+test -s "$a" && date -u
+```
+
+Si A existe y es seguro continuar, deja que transcurran cinco minutos antes de B.
+
+```bash
+sleep 300
+python3 deploy/scripts/baseline-health-review.py --mode lite --output "$b"
+printf 'B exit = %s\n' "$?"
+test -s "$b" && date -u
+```
+
+### Vía B · Candidata guiada ya instalada
+
+Desde la revisión guiada fijada arriba, comprueba los cuatro servicios. Si el estado no es el esperado, detente antes de recoger A. El lanzador crea un directorio privado distinto cada vez.
+
+```bash
+bash Run-Homelab.sh status
+```
+
+```bash
+bash Run-Homelab.sh collect
+printf 'A exit = %s\n' "$?"
+```
+
+Comprueba el primer archivo antes de continuar.
+
+```bash
+sleep 300
+bash Run-Homelab.sh collect
+printf 'B exit = %s\n' "$?"
+```
+
+Escribe las rutas absolutas locales de los dos archivos `health-review.json` cuando se soliciten, sin comillas. Los dos `run-context.json` sirven para cotejar versiones en privado. No son las observaciones.
+
+```bash
+read -r -p 'A (health-review.json) > ' a
+read -r -p 'B (health-review.json) > ' b
+```
+
+### Ambas vías · Compara A y B sin conectarte a los servicios
+
+En la misma terminal, sitúate en la raíz de la copia que contiene el [comparador](../../deploy/scripts/compare-health-reviews.py). Puede ser una copia aparte para conservar la instalación guiada. No cambies la revisión del laboratorio. El comparador solo lee los dos archivos y escribe un resumen local en pantalla.
+
+```bash
+python3 deploy/scripts/compare-health-reviews.py "$a" "$b"
+printf 'A/B exit = %s\n' "$?"
+```
+
+| Salida | Qué hacer |
+| --- | --- |
+| 0 · `READY_FOR_REVIEW` | Revisar BH-01–14. El ejercicio sigue en curso. |
+| 1 · `FINDINGS` | Revisar fallos, reinicios u OOM. Una subida no establece la causa. Comprobar también `incomplete`. |
+| 2 · `INCOMPLETE` | Faltan datos o el contador disminuyó. Un valor nulo indica ausencia de evidencia. |
+| 3 · `INVALID_PAIR` | Comprobar ficheros privados originales, orden UTC, intervalo mínimo de 300 segundos, revisión, huella y plataforma. Conservar los originales. |
+
+La huella identifica el recolector. Dos contadores iguales no demuestran continuidad. Si el contenedor se recreó, cambió el equipo o se ajustó el reloj, documenta la interrupción. Los informes antiguos pueden representar contadores ausentes como cero. Confírmalos en privado. Un montaje traducido de Docker Desktop sigue requiriendo revisión.
+
+### Contraste manual y límites
+
+- **Prometheus.** En *Targets* revisa ambos trabajos, una instancia activa por trabajo, errores y antigüedad del último scrape. En *Query* contrasta estos valores y las [consultas de CPU, memoria y capacidad](queries-or-commands.md). Las tres primeras deben devolver una sola serie con valor 1. Compara los sistemas de archivos útiles en ambas muestras. Un recuento positivo por sí solo no identifica el disco de Docker ni resuelve FS-001.
+- **Grafana.** En *Explore* elige el origen Prometheus, comprueba su salud y compara una métrica en un panel real con la consulta y ventana UTC equivalentes. Conserva las etiquetas en privado.
+- **Kuma.** Inspecciona un monitor ya autorizado de disponibilidad de Prometheus, su intervalo, latidos y cortes entre A y B. La redirección local a la interfaz solo confirma acceso HTTP. Sin historial suficiente, registra SIN VERIFICAR.
+- **Recursos y límites.** Revisa OOM, reinicios, CPU, porcentaje de memoria respecto al límite, volúmenes reales, retención, registros acotados, puertos, usuarios y permisos. Documenta tu decisión antes del traspaso simulado.
+
+```promql
+up{job="prometheus"}
+up{job="node-exporter"}
+node_scrape_collector_success{job="node-exporter",collector="filesystem"}
+count(node_filesystem_size_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs"} > 0)
+count(node_filesystem_avail_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs"} >= 0)
+```
+
 ## 3. Decide qué significan las observaciones
 
 | Observación | Decisión |

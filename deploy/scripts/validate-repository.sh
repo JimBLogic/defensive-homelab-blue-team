@@ -3,6 +3,9 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 deploy_dir="$repo_root/deploy"
+# Relative ripgrep exclusions must be anchored to the repository regardless of
+# the caller's working directory (including PowerShell invoking WSL via absolute path).
+cd "$repo_root"
 failures=0
 
 pass() {
@@ -35,10 +38,13 @@ required_files=(
   exercises/_investigation-template.md
   exercises/SANITISATION.md
   exercises/001-baseline-health-review/README.md
+  exercises/001-baseline-health-review/operator-guide.md
+  exercises/001-baseline-health-review/operator-guide.es.md
   exercises/001-baseline-health-review/evidence-summary.md
   exercises/001-baseline-health-review/queries-or-commands.md
   exercises/001-baseline-health-review/lessons-learned.md
   deploy/scripts/baseline-health-review.py
+  deploy/scripts/compare-health-reviews.py
   deploy/scripts/static-guardrails.py
   .gitignore
 )
