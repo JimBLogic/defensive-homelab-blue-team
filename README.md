@@ -20,7 +20,7 @@ A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/W
 | Reproduce the current main branch | [Deployment guide](deploy/README.md) · [Repository checks](#reproduce-and-validate) |
 | Review the guided Windows/Linux candidate | [Pinned candidate quickstart](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (not merged or runtime-validated) |
 | Run the next SOC exercise | [Operator walkthrough (EN/ES)](exercises/001-baseline-health-review/operator-guide.md) · [Exercise queue](#exercise-queue) |
-| Explore a verified offline rule exercise | [Synthetic storage capacity alert (EN/ES)](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) (not operational evidence) |
+| **See a reproducible SOC triage case** | [Analyst case: an alert disappearing is not recovery](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.md) · [Run the offline checks](exercises/005-detection-rule-tuning/synthetic-capacity/README.md#reproduce) (synthetic only) |
 
 ## Lab at a glance
 
@@ -61,7 +61,7 @@ flowchart LR
 | 4 Nov 2026 · WSL2 / Docker Desktop | [Four running services; two timestamped observations](docs/validation-wsl2-2026-11-04.md) | Historical pilot recorded degraded filesystem telemetry (FS-001). |
 | 5 Nov 2026 · WSL2 recovery experiment | [PR #18, final functional storage queries](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 positive size series, 9 non-negative available series, 4 non-temporary size series; 0 matching duplicate/mountinfo errors in 58 bounded log lines. Functional recovery verified at observation time. |
 | 29 Dec 2026 · Linux offline candidate | [Pinned validation record](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 unit tests and real Compose rendering reported; no daemon or target runtime exercised. |
-| 30 Dec 2026 · Linux synthetic fixture | [Storage capacity rule](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) | 4 groups, 20 declared assertions; no real disk or operational alerts. |
+| 30 Dec 2026 · synthetic rule evaluation | [Storage capacity case and counterexamples](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) | 8 groups, 43 declared assertions; 20 original + 23 supplements. No real disk or operational alerts. |
 
 **FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
 
@@ -77,7 +77,7 @@ flowchart LR
 | [002 — Authentication triage](exercises/002-authentication-triage/README.md) | PLANNED | Correlate authentication events with approved test activity. |
 | [003 — Process / PowerShell investigation](exercises/003-process-or-powershell-investigation/README.md) | PLANNED | Reconstruct a process tree and justify classification. |
 | [004 — Network / DNS investigation](exercises/004-network-dns-investigation/README.md) | PLANNED | Correlate controlled network evidence with a process. |
-| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | OFFLINE FIXTURE VERIFIED / OPERATIONAL PENDING | Compare a detection rule before and after a narrow tested change. |
+| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | OFFLINE CASE VERIFIED / OPERATIONAL PENDING | [Synthetic analyst case](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.md); actual before/after tuning remains pending. |
 
 Use the [same case template](exercises/_investigation-template.md). ATT&CK mappings require observed behavior, supporting telemetry and stated confidence; a service-health review normally has no ATT&CK mapping.
 

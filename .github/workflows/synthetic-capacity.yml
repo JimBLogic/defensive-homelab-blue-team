@@ -1,0 +1,112 @@
+name: Synthetic capacity fixtures
+on:
+  push:
+    branches: [main, 'camelot/**']
+    paths:
+      - '.github/workflows/synthetic-capacity.yml'
+      - '.gitattributes'
+      - 'tests/fixtures/synthetic-capacity/**'
+      - 'tests/run_synthetic_capacity.py'
+      - 'tests/test_synthetic_runner.py'
+      - 'tests/verify_synthetic_report.py'
+      - 'tests/test_synthetic_report.py'
+  pull_request:
+    paths:
+      - '.github/workflows/synthetic-capacity.yml'
+      - '.gitattributes'
+      - 'tests/fixtures/synthetic-capacity/**'
+      - 'tests/run_synthetic_capacity.py'
+      - 'tests/test_synthetic_runner.py'
+      - 'tests/verify_synthetic_report.py'
+      - 'tests/test_synthetic_report.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: synthetic-capacity-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-amd64:
+    name: Synthetic fixture on linux-amd64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+      - name: Check Python and runner guards (no downloads)
+        run: |
+          python3 --version
+          python3 -B -m unittest discover -s tests -p test_synthetic_runner.py -v
+          python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
+      - name: Verify the pinned release and evaluate fictional fixtures
+        run: |
+          python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
+      - name: Read back report schema and scope
+        run: |
+          python3 -B tests/verify_synthetic_report.py "$RUNNER_TEMP/synthetic-capacity-report.json" --platform linux-amd64
+      - name: Upload sanitized synthetic evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: synthetic-capacity-linux-amd64
+          path: ${{ runner.temp }}/synthetic-capacity-report.json
+          if-no-files-found: error
+          retention-days: 30
+  linux-arm64:
+    name: Synthetic fixture on linux-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+      - name: Check Python and runner guards (no downloads)
+        run: |
+          python3 --version
+          python3 -B -m unittest discover -s tests -p test_synthetic_runner.py -v
+          python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
+      - name: Verify the pinned release and evaluate fictional fixtures
+        run: |
+          python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
+      - name: Read back report schema and scope
+        run: |
+          python3 -B tests/verify_synthetic_report.py "$RUNNER_TEMP/synthetic-capacity-report.json" --platform linux-arm64
+      - name: Upload sanitized synthetic evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: synthetic-capacity-linux-arm64
+          path: ${{ runner.temp }}/synthetic-capacity-report.json
+          if-no-files-found: error
+          retention-days: 30
+  windows-amd64:
+    name: Synthetic fixture on windows-amd64
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+      - name: Check Python and runner guards (no downloads)
+        run: |
+          python --version
+          python -B -m unittest discover -s tests -p test_synthetic_runner.py -v
+          python -B -m unittest discover -s tests -p test_synthetic_report.py -v
+      - name: Verify the pinned release and evaluate fictional fixtures
+        run: |
+          python -B tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $env:RUNNER_TEMP "synthetic-capacity-report.json")
+      - name: Read back report schema and scope
+        run: |
+          python -B tests/verify_synthetic_report.py (Join-Path $env:RUNNER_TEMP "synthetic-capacity-report.json") --platform windows-amd64
+      - name: Upload sanitized synthetic evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: synthetic-capacity-windows-amd64
+          path: ${{ runner.temp }}/synthetic-capacity-report.json
+          if-no-files-found: error
+          retention-days: 30

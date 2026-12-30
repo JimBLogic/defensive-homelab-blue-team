@@ -1,0 +1,2 @@
+# Byte-pinned synthetic fixtures must remain identical on every checkout.
+tests/fixtures/synthetic-capacity/*.yml text eol=lf

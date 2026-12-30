@@ -1,71 +1,125 @@
 # Synthetic storage capacity alert · offline experiment
 
-[Español](README.es.md) · [Exercise 005](../README.md) · [Exercise 001](../../001-baseline-health-review/README.md)
+[Español](README.es.md) · [Analyst case: timeline and handoff](analyst-case.md) · [Exercise 005](../README.md) · [Exercise 001](../../001-baseline-health-review/README.md) · [Practice five analyst decisions](analyst-practice.md)
 
-**Verified synthetic fixture, not an operational SOC case.** Exercise 001, Exercise 005, FS-001 and PR #20 remain pending. No disk was filled, no real metric was collected, no alert was delivered and no running monitoring stack was modified.
+**Verified synthetic fixture, not an operational SOC case.** Exercise 001, operational Exercise 005, FS-001 and PR #20 remain pending. No disk was filled, no real metric was collected, no alert was delivered and no running monitoring stack was modified.
 
 ## What happens
 
-The isolated rule evaluates the fictional metric `homelab_synthetic_filesystem_available_percent{lab="synthetic"}` once per minute. A valid sample below 15% for two minutes triggers a warning; exactly 15% is outside the warning condition. Negative values, values above 100%, and unrelated labels are not treated as valid low-capacity alerts. This threshold is an educational example, not a recommendation for every real filesystem.
+![Two fictional alerts at minute 3; at minute 4 a measured 15% clears the threshold while the other series is absent](../../../media/synthetic-capacity-timeline.en.svg)
 
-```mermaid
-flowchart TD
-    A["Synthetic sample"] --> B{"Usable evidence?"}
-    B -- No --> U["Unknown: investigate telemetry"]
-    B -- Yes --> C{"Available < 15%?"}
-    C -- No --> N["No firing: measured normal margin"]
-    C -- Yes --> P["PENDING: hold 2 min"]
-    P -- "Condition persists" --> F["FIRING: warning"]
-    P -- "Measured value returns to normal" --> N
-    F -- "Measured normal return" --> R["Recovery supported by sample"]
-    F -- "Sample becomes stale" --> U
-```
+The isolated rule evaluates the fictional metric `homelab_synthetic_filesystem_available_percent{lab="synthetic"}` once per minute. A nonnegative query value below 15% for two minutes triggers a warning; exactly 15% is outside the warning condition. Negative values, values above 100%, and unrelated labels are not treated as valid low-capacity alerts. **The rule does not check sample freshness.** This threshold is an educational example, not a recommendation for every real filesystem.
 
-| Simulated minute | Lifecycle fixture available | Firing-then-missing fixture available |
-| --- | --- | --- |
-| 0 | 35% · no firing | 35% · no firing |
-| 1 | 14% · pending | 14% · pending |
-| 2 | 14% · not yet firing | 14% · not yet firing |
-| 3 | 14% · firing | 14% · firing |
-| 4 | 15% · no firing, measured boundary | Stale · no firing, **unknown** |
-| 5 | 35% · no firing | 35% · no firing, measured normal return |
+At minute 4 both warnings stop. A measured 15% supports threshold clearance in one branch; explicit staleness means no usable measurement in the other. The analyst keeps the latter branch unresolved until a fresh valid sample returns. At minute 5, a 35% sample is directly asserted for the missing-data branch; the original lifecycle input is also 35%, and the separate lifecycle replica checks it explicitly.
 
-The crucial distinction is at minute 4. A disappearance of the alert does not by itself prove recovery. The stale scenario becomes absent (`absent(...) = 1`); a subsequent usable sample of 35% supports a measured return to normal in this synthetic experiment only.
+## More than a warning state
+
+![A retained old value can fire; explicit stale, invalid percentages and fresh measured 35% need different decisions](../../../media/synthetic-capacity-quality.en.svg)
+
+The [supplemental fixture](../../../tests/fixtures/synthetic-capacity/triage-counterexamples.test.yml) verifies four groups: omitted samples with a 120-second-old retained value still firing; explicit staleness; invalid upper/lower values that stop firing without proving health; and direct checks in a lifecycle replica. In separate groups, a fresh 35% sample with age zero supports measured clearance only. An absent series is not zero or normal. An omitted scrape (`_`) is not necessarily explicitly stale; see the [Prometheus querying documentation](https://prometheus.io/docs/prometheus/3.13/querying/basics/).
+
+Read the [full analyst case](analyst-case.md) for the timeline, classifications, uncertainty, control cases, simulated escalation and L2 handoff.
 
 ## Reproduce
 
-Use the official [Prometheus 3.13.1 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) for the applicable platform, verify the release archive checksum before extracting, and put `promtool` on PATH. Windows PowerShell, WSL2 and Linux can use the same commands from the repository root; Windows/Pi execution has not yet been verified.
+From the repository root, confirm Python 3.9 or newer is installed (prefer a maintained release such as 3.11 or newer; [official Python downloads](https://www.python.org/downloads/)). If the version command fails, install Python from the official source or your distribution and reopen the terminal before continuing. No Docker or running Prometheus server is needed. The portable runner checks the exact fixture hashes and Promtool version; it accepts an existing **trusted** executable or explicitly downloads a pinned official release to a private temporary directory.
+
+**Windows PowerShell**
+
+```powershell
+py -3 --version
+py -3 tests/run_synthetic_capacity.py --fetch-official
+```
+
+**Linux / WSL2 / Raspberry Pi with 64-bit Linux**
+
+```sh
+python3 --version
+python3 tests/run_synthetic_capacity.py --fetch-official
+```
+
+The optional `--fetch-official` flag downloads one official [Prometheus 3.13.1](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) archive, verifies its pinned SHA-256 from the official release manifest and extracts only Promtool into temporary storage. It never installs services, changes PATH or needs administrator privileges. Supported archive selections: Linux amd64, Linux arm64, Windows amd64. Other architectures stop with an explanation. CI tests on hosted runners are separate from physical WSL2/Pi or device deployment verification.
+
+**Already have Promtool 3.13.1?** Use `python3 tests/run_synthetic_capacity.py` (Windows: `py -3 tests/run_synthetic_capacity.py`) if it is on PATH, or append `--promtool /path/to/promtool` (Windows: an explicit path to `promtool.exe`). This default mode does not fetch anything and trusts the provenance of the existing executable.
+
+<details>
+<summary>Advanced · evidence export, exact Promtool commands and declarative worksheet</summary>
+
+### Export a sanitized report (optional)
+
+A report is written only after aggregate SUCCESS. Supply a **new absolute .json path outside the checkout** whose parent already exists. The following examples create a fresh temporary directory for the evidence:
+
+```sh
+out=$(mktemp -d)
+python3 tests/run_synthetic_capacity.py --fetch-official --report "$out/synthetic-capacity.json"
+```
+
+```powershell
+$out = Join-Path $env:TEMP ("homelab-evidence-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $out | Out-Null
+py -3 tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $out "synthetic-capacity.json")
+```
+
+The report contains pinned fixture hashes, explicit provenance, tool version and reported platform, declared totals, and observed aggregate results. It does not include raw command output, usernames, host paths or real telemetry. It is an unsigned runner-issued summary, not independent evidence for each assertion or for physical hardware. Review it before sharing. Hosted CI uses a separate strict JSON readback before publishing per-platform artifacts (30-day retention). It checks exact fields, platform, pinned hashes, counts and all scope flags; it does not rerun the engine or make the unsigned report independently trustworthy. You can repeat this check from the repository root, for example:
+
+```sh
+python3 tests/verify_synthetic_report.py "$out/synthetic-capacity.json" --platform linux-amd64
+```
+
+Use `linux-arm64` for ARM64, or in PowerShell `py -3 tests/verify_synthetic_report.py (Join-Path $out "synthetic-capacity.json") --platform windows-amd64`. Add `--provenance existing` explicitly when the report used an existing executable, not an archive verified during that run. A mismatch stops with no claim of success.
+
+### Exact commands
+
+If you verified the official binary independently, run from the repository root:
 
 ```sh
 cd tests/fixtures/synthetic-capacity
 promtool --version
 promtool check rules alert.rules.yml
-promtool test rules alert.test.yml
+promtool test rules alert.test.yml triage-counterexamples.test.yml
 ```
 
-No running Prometheus server, Docker, scrape target, remote endpoint or real disk workload is required for the tests. The release download is separate from the offline evaluation. Do not mount these files into live Compose or send a notification.
+For the optional deterministic analyst worksheet, from the repository root check that PyYAML is available:
+
+```sh
+python3 -c "import yaml; print(yaml.__version__)"
+python3 tests/replay_synthetic_case.py
+```
+
+If unavailable, create an isolated virtual environment and install PyYAML 6.0.3 ([official package](https://pypi.org/project/PyYAML/6.0.3/)). This version was used for local validation.
+
+```sh
+python3 -m venv .venv-case
+.venv-case/bin/python -m pip install PyYAML==6.0.3
+.venv-case/bin/python tests/replay_synthetic_case.py
+```
+
+Windows PowerShell equivalents:
+
+```powershell
+py -3 -m venv .venv-case
+.\.venv-case\Scripts\python.exe -m pip install PyYAML==6.0.3
+.\.venv-case\Scripts\python.exe tests/replay_synthetic_case.py
+```
+
+The worksheet emits six rows from the reviewed **original** fixture and labels them `DECLARED_FIXTURE_EXPECTATIONS_ONLY`; it is not a second rule engine or evidence of independently observed values. Do not mount these files into live Compose or send a notification.
+
+</details>
 
 ## Evidence — 30 December 2026
 
 | Check | Result |
 | --- | --- |
-| Exact fixture revision | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
-| Verified tool | Promtool 3.13.1, Linux amd64; official release archive SHA-256 `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
+| Original fixture revision (preserved) | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
+| Verified local tool | Promtool 3.13.1, Linux amd64; official release archive SHA-256 `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
 | Rule parser | SUCCESS: 1 rules found |
-| Unit fixtures | SUCCESS, 4 named groups: 11 firing-state expectations and 9 PromQL expectations (20 declared assertions total) |
+| Original fixture | SUCCESS, 4 named groups: 11 firing-state expectations + 9 PromQL expectations (20 declared assertions) |
+| Supplementary fixture | SUCCESS, 4 named groups: 9 firing-state expectations + 14 PromQL expectations (23 declared assertions) |
+| Combined | 8 groups, 20 alert expectations + 23 query expectations = 43 declared assertions; both file-level aggregate SUCCESS |
+| Independent negative control (Linux amd64) | Temporary copy only: expected sample age 119 s, calculated 120 s; Promtool exit 1. Original files rerun successfully (exit 0; hashes unchanged). |
+| Hosted cross-platform execution (initial candidate) | [GitHub Actions run 52823452015](https://github.com/JimBLogic/defensive-homelab-blue-team/actions/runs/52823452015): Linux amd64, Linux arm64, Windows amd64 PASS; no physical Pi/WSL/device test. |
 | Rule SHA-256 | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
-| Fixture SHA-256 | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
+| Original fixture SHA-256 | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
+| Supplement SHA-256 | `bfe72187a1d62fe8effb029b47d941f0e04a2093ece5562398524a8ef14a8628` |
 
-The runner reports aggregate SUCCESS, not a separate numbered result for each assertion. These are unit-level expected-vs-observed checks, not 20 real alerts or 20 devices. See [rule](../../../tests/fixtures/synthetic-capacity/alert.rules.yml) and [fixture](../../../tests/fixtures/synthetic-capacity/alert.test.yml). References: [Prometheus rule unit tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) and [alerting rule semantics](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
-
-## Triage worksheet (synthetic only)
-
-| Question | Decision |
-| --- | --- |
-| What triggered the warning? | Record the metric, label, threshold and two-minute duration. |
-| Is the warning persistent? | Verify expected/observed pending and firing states. |
-| Is the alert gone because of recovery or missing data? | Require a valid measured sample; if absent, investigate telemetry, do not claim recovery. |
-| What happened to the boundary/invalid controls? | No unwanted firing. Invalid evidence is not proof of health. |
-| What action occurred? | Only rule evaluation and documentation; no corrective action on a host. |
-
-A possible simulated handoff: the warning fired as designed; the stale case stopped firing without evidence of recovery; a later synthetic normal sample confirmed measured return. In a real case, establish the affected filesystem, data freshness, workload and actual service impact before escalation. No physical host, notification delivery, Wazuh tuning, ATT&CK behavior or live incident was verified. Resume operational exercises only after the actual prerequisite evidence is reviewed.
+Promtool reports aggregate SUCCESS, not a separate numbered result for each assertion. These are declared expectations checked by an offline rule engine, not 43 real alerts or 43 devices. References: [Prometheus rule unit tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) and [alerting rule semantics](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/). The [analyst case](analyst-case.md) documents the decisions and limitations.
