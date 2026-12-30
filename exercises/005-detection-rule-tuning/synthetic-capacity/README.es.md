@@ -1,6 +1,6 @@
 # Alerta sintética de capacidad de almacenamiento · experimento sin conexión
 
-[English](README.md) · [Caso de analista: cronología y traspaso](analyst-case.es.md) · [Ejercicio 005 (EN)](../README.md) · [Ejercicio 001 (EN)](../../001-baseline-health-review/README.md)
+[English](README.md) · [Caso de analista: cronología y traspaso](analyst-case.es.md) · [Ejercicio 005](../README.es.md) · [Ejercicio 001 (EN)](../../001-baseline-health-review/README.md) · [Practica cinco decisiones de analista](analyst-practice.es.md)
 
 **Datos de prueba sintéticos verificados, no un caso SOC operativo.** El ejercicio 001, el ejercicio operativo 005, FS-001 y la PR #20 siguen pendientes. No se ha llenado ningún disco, recogido ninguna métrica real, enviado ninguna alerta ni modificado una pila de monitorización en funcionamiento.
 
@@ -22,7 +22,7 @@ Consulta el [caso completo de analista](analyst-case.es.md) para ver cronología
 
 ## Reproducir
 
-Desde la raíz del repositorio, comprueba que Python 3 está instalado. No se necesita Docker ni un servidor Prometheus activo. El lanzador multiplataforma comprueba los hashes exactos de las pruebas y la versión de Promtool; admite un ejecutable existente **de confianza** o descarga explícitamente una versión oficial fijada a un directorio temporal privado.
+Desde la raíz del repositorio, comprueba que Python 3.9 o posterior está instalado (preferiblemente una versión mantenida, como 3.11 o posterior; [descargas oficiales de Python](https://www.python.org/downloads/)). Si falla el comando de versión, instala Python desde la fuente oficial o tu distribución y vuelve a abrir la terminal antes de continuar. No se necesita Docker ni un servidor Prometheus activo. El lanzador multiplataforma comprueba los hashes exactos de las pruebas y la versión de Promtool; admite un ejecutable existente **de confianza** o descarga explícitamente una versión oficial fijada a un directorio temporal privado.
 
 **Windows PowerShell**
 
@@ -43,7 +43,32 @@ El parámetro opcional `--fetch-official` descarga un archivo oficial de [Promet
 **¿Ya tienes Promtool 3.13.1?** Utiliza `python3 tests/run_synthetic_capacity.py` (Windows: `py -3 tests/run_synthetic_capacity.py`) si está en PATH o añade `--promtool /ruta/a/promtool` (Windows: ruta explícita a `promtool.exe`). Este modo por defecto no descarga nada y confía en la procedencia del ejecutable existente.
 
 <details>
-<summary>Avanzado · comandos exactos de Promtool y hoja de triaje declarativa</summary>
+<summary>Avanzado · exportación de evidencia, comandos exactos y hoja de triaje declarativa</summary>
+
+### Exportar un informe sanitizado (opcional)
+
+El informe solo se escribe tras obtener SUCCESS agregado. Indica una **ruta absoluta nueva .json fuera del repositorio**, cuyo directorio superior ya exista. Estos ejemplos crean un directorio temporal nuevo para la evidencia:
+
+```sh
+out=$(mktemp -d)
+python3 tests/run_synthetic_capacity.py --fetch-official --report "$out/synthetic-capacity.json"
+```
+
+```powershell
+$out = Join-Path $env:TEMP ("homelab-evidence-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $out | Out-Null
+py -3 tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $out "synthetic-capacity.json")
+```
+
+El informe incluye hashes fijados de los datos de prueba, procedencia explícita, versión y plataforma declarada por la herramienta, totales declarados y resultados agregados observados. No incluye salidas originales de comandos, nombres de usuario, rutas del equipo ni telemetría real. Es un resumen sin firma generado por el lanzador, no evidencia independiente de cada comprobación ni del hardware físico. Revísalo antes de compartirlo. La CI alojada usa una lectura estricta e independiente del JSON antes de publicar los artefactos por plataforma (conservación de 30 días). Comprueba los campos exactos, la plataforma, los hashes fijados, los recuentos y todos los indicadores de alcance; no ejecuta de nuevo el motor ni convierte el informe sin firma en evidencia independiente. Puedes repetir esta comprobación desde la raíz, por ejemplo:
+
+```sh
+python3 tests/verify_synthetic_report.py "$out/synthetic-capacity.json" --platform linux-amd64
+```
+
+Usa `linux-arm64` para ARM64 o, en PowerShell, `py -3 tests/verify_synthetic_report.py (Join-Path $out "synthetic-capacity.json") --platform windows-amd64`. Añade explícitamente `--provenance existing` si el informe utilizó un ejecutable existente y no un archivo verificado durante esa ejecución. Una discrepancia detiene la comprobación sin declarar éxito.
+
+### Comandos exactos
 
 Si has verificado el ejecutable oficial de forma independiente, ejecuta desde la raíz del repositorio:
 
@@ -91,6 +116,8 @@ La hoja genera seis filas de los datos **originales** revisados y las etiqueta c
 | Datos originales | SUCCESS, 4 grupos: 11 comprobaciones de alertas activas + 9 de PromQL (20 comprobaciones declaradas) |
 | Datos adicionales | SUCCESS, 4 grupos: 9 comprobaciones de alertas activas + 14 de PromQL (23 comprobaciones declaradas) |
 | Total | 8 grupos, 20 comprobaciones de alerta + 23 de consulta = 43 comprobaciones declaradas; SUCCESS agregado de ambos archivos |
+| Control negativo independiente (Linux amd64) | Solo copia temporal: antigüedad esperada de 119 s, calculada de 120 s; Promtool salió con código 1. Los originales volvieron a superar las pruebas (código 0; hashes sin cambios). |
+| Ejecución multiplataforma alojada (candidata inicial) | [GitHub Actions 52823452015](https://github.com/JimBLogic/defensive-homelab-blue-team/actions/runs/52823452015): Linux amd64, Linux arm64, Windows amd64 PASS; sin prueba física de Pi/WSL/equipo. |
 | SHA-256 de regla | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
 | SHA-256 de datos originales | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
 | SHA-256 de datos adicionales | `bfe72187a1d62fe8effb029b47d941f0e04a2093ece5562398524a8ef14a8628` |

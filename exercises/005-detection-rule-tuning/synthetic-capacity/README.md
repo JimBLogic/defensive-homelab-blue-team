@@ -1,6 +1,6 @@
 # Synthetic storage capacity alert · offline experiment
 
-[Español](README.es.md) · [Analyst case: timeline and handoff](analyst-case.md) · [Exercise 005](../README.md) · [Exercise 001](../../001-baseline-health-review/README.md)
+[Español](README.es.md) · [Analyst case: timeline and handoff](analyst-case.md) · [Exercise 005](../README.md) · [Exercise 001](../../001-baseline-health-review/README.md) · [Practice five analyst decisions](analyst-practice.md)
 
 **Verified synthetic fixture, not an operational SOC case.** Exercise 001, operational Exercise 005, FS-001 and PR #20 remain pending. No disk was filled, no real metric was collected, no alert was delivered and no running monitoring stack was modified.
 
@@ -22,7 +22,7 @@ Read the [full analyst case](analyst-case.md) for the timeline, classifications,
 
 ## Reproduce
 
-From the repository root, confirm Python 3 is installed. No Docker or running Prometheus server is needed. The portable runner checks the exact fixture hashes and Promtool version; it accepts an existing **trusted** executable or explicitly downloads a pinned official release to a private temporary directory.
+From the repository root, confirm Python 3.9 or newer is installed (prefer a maintained release such as 3.11 or newer; [official Python downloads](https://www.python.org/downloads/)). If the version command fails, install Python from the official source or your distribution and reopen the terminal before continuing. No Docker or running Prometheus server is needed. The portable runner checks the exact fixture hashes and Promtool version; it accepts an existing **trusted** executable or explicitly downloads a pinned official release to a private temporary directory.
 
 **Windows PowerShell**
 
@@ -43,7 +43,32 @@ The optional `--fetch-official` flag downloads one official [Prometheus 3.13.1](
 **Already have Promtool 3.13.1?** Use `python3 tests/run_synthetic_capacity.py` (Windows: `py -3 tests/run_synthetic_capacity.py`) if it is on PATH, or append `--promtool /path/to/promtool` (Windows: an explicit path to `promtool.exe`). This default mode does not fetch anything and trusts the provenance of the existing executable.
 
 <details>
-<summary>Advanced · exact Promtool commands and declarative worksheet</summary>
+<summary>Advanced · evidence export, exact Promtool commands and declarative worksheet</summary>
+
+### Export a sanitized report (optional)
+
+A report is written only after aggregate SUCCESS. Supply a **new absolute .json path outside the checkout** whose parent already exists. The following examples create a fresh temporary directory for the evidence:
+
+```sh
+out=$(mktemp -d)
+python3 tests/run_synthetic_capacity.py --fetch-official --report "$out/synthetic-capacity.json"
+```
+
+```powershell
+$out = Join-Path $env:TEMP ("homelab-evidence-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $out | Out-Null
+py -3 tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $out "synthetic-capacity.json")
+```
+
+The report contains pinned fixture hashes, explicit provenance, tool version and reported platform, declared totals, and observed aggregate results. It does not include raw command output, usernames, host paths or real telemetry. It is an unsigned runner-issued summary, not independent evidence for each assertion or for physical hardware. Review it before sharing. Hosted CI uses a separate strict JSON readback before publishing per-platform artifacts (30-day retention). It checks exact fields, platform, pinned hashes, counts and all scope flags; it does not rerun the engine or make the unsigned report independently trustworthy. You can repeat this check from the repository root, for example:
+
+```sh
+python3 tests/verify_synthetic_report.py "$out/synthetic-capacity.json" --platform linux-amd64
+```
+
+Use `linux-arm64` for ARM64, or in PowerShell `py -3 tests/verify_synthetic_report.py (Join-Path $out "synthetic-capacity.json") --platform windows-amd64`. Add `--provenance existing` explicitly when the report used an existing executable, not an archive verified during that run. A mismatch stops with no claim of success.
+
+### Exact commands
 
 If you verified the official binary independently, run from the repository root:
 
@@ -91,6 +116,8 @@ The worksheet emits six rows from the reviewed **original** fixture and labels t
 | Original fixture | SUCCESS, 4 named groups: 11 firing-state expectations + 9 PromQL expectations (20 declared assertions) |
 | Supplementary fixture | SUCCESS, 4 named groups: 9 firing-state expectations + 14 PromQL expectations (23 declared assertions) |
 | Combined | 8 groups, 20 alert expectations + 23 query expectations = 43 declared assertions; both file-level aggregate SUCCESS |
+| Independent negative control (Linux amd64) | Temporary copy only: expected sample age 119 s, calculated 120 s; Promtool exit 1. Original files rerun successfully (exit 0; hashes unchanged). |
+| Hosted cross-platform execution (initial candidate) | [GitHub Actions run 52823452015](https://github.com/JimBLogic/defensive-homelab-blue-team/actions/runs/52823452015): Linux amd64, Linux arm64, Windows amd64 PASS; no physical Pi/WSL/device test. |
 | Rule SHA-256 | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
 | Original fixture SHA-256 | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
 | Supplement SHA-256 | `bfe72187a1d62fe8effb029b47d941f0e04a2093ece5562398524a8ef14a8628` |

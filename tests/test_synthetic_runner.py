@@ -1,10 +1,11 @@
 """Portable runner tests: fictional archive bytes only; no network or device use."""
 import io
+import json
 import tarfile
 import tempfile
 import unittest
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest.mock import patch, call
 
 import run_synthetic_capacity as runner
@@ -101,9 +102,9 @@ class SyntheticRunnerTests(unittest.TestCase):
         with patch.object(runner, 'verify_fixtures'), patch.object(runner, 'run_tool', side_effect=['promtool, version 3.13.0','unused']) as run:
             with self.assertRaises(ValueError): runner.evaluate(tool)
             run.assert_called_once_with(tool,['--version'])
-        with patch.object(runner, 'verify_fixtures'), patch.object(runner, 'run_tool', side_effect=['promtool, version 3.13.1 (branch: HEAD)','SUCCESS','SUCCESS']) as run:
+        with patch.object(runner, 'verify_fixtures'), patch.object(runner, 'run_tool', side_effect=['promtool, version 3.13.1 (branch: HEAD)\n  platform: linux/amd64','SUCCESS: 1 rules found','SUCCESS','SUCCESS']) as run:
             runner.evaluate(tool)
-            self.assertEqual(run.call_args_list,[call(tool,['--version']),call(tool,['check','rules','alert.rules.yml']),call(tool,['test','rules','alert.test.yml','triage-counterexamples.test.yml'])])
+            self.assertEqual(run.call_args_list,[call(tool,['--version']),call(tool,['check','rules','alert.rules.yml']),call(tool,['test','rules','alert.test.yml']),call(tool,['test','rules','triage-counterexamples.test.yml'])])
 
     def test_fixture_integrity_gate_precedes_executable(self):
         with patch.object(runner,'verify_fixtures',side_effect=ValueError('fixed fixture changed')), patch.object(runner,'run_tool') as run:
@@ -125,3 +126,160 @@ class SyntheticRunnerTests(unittest.TestCase):
             with self.assertRaises(ValueError): runner.copy_bounded(io.BytesIO(b'fake'),io.BytesIO())
         with self.assertRaisesRegex(ValueError,'duration'):
             runner.copy_bounded(io.BytesIO(b'fake'),io.BytesIO(),deadline=0)
+
+    def fake_success(self):
+        return {
+            'version': runner.VERSION,
+            'tool_platform': 'linux/amd64',
+            'files': {name: {'aggregate': 'SUCCESS', **counts}
+                      for name, counts in runner.DECLARED_COUNTS.items()},
+        }
+
+    def test_existing_tool_report_minimal_provenance(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            tool = root / 'trusted'
+            tool.write_bytes(b'fake')
+            output = root / 'proof.json'
+            with patch.object(runner, 'evaluate', return_value=self.fake_success()), \
+                    patch.object(runner.platform, 'system', return_value='Linux'), \
+                    patch.object(runner.platform, 'machine', return_value='x86_64'):
+                self.assertEqual(runner.main(['--promtool', str(tool), '--report', str(output)]), 0)
+            report = json.loads(output.read_text())
+            self.assertEqual(report['status'], 'PASS_AGGREGATE_SYNTHETIC_RULES_ONLY')
+            self.assertEqual(report['tool']['provenance'],
+                             {'kind': 'EXISTING_OPERATOR_TRUSTED_TOOL_VERSION_ONLY'})
+            self.assertEqual(report['execution_platform']['architecture'], 'amd64')
+            self.assertEqual((report['declared_groups'], report['declared_assertions']), (8, 43))
+            self.assertEqual(report['unit_files']['alert.test.yml'],
+                             {'aggregate': 'SUCCESS', 'groups': 4, 'assertions': 20})
+            self.assertEqual(report['unit_files']['triage-counterexamples.test.yml'],
+                             {'aggregate': 'SUCCESS', 'groups': 4, 'assertions': 23})
+            self.assertEqual(report['fixture_sha256'], runner.FIXTURE_DIGESTS)
+            self.assertRegex(report['completed_utc'], r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+            self.assertNotIn(str(root), output.read_text())
+            self.assertNotIn('trusted', output.read_text())
+            for key in ['live_telemetry_used', 'real_alerts_or_notifications_sent',
+                        'per_assertion_observations_exported', 'actual_host_impact_verified',
+                        'operational_exercise_completed', 'fs001_closed']:
+                self.assertIs(report[key], False)
+
+    def test_fetched_tool_report_uses_fixed_archive_provenance(self):
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / 'proof.json'
+            with patch.object(runner, 'fetch_official', return_value=Path('fixture-promtool')), \
+                    patch.object(runner, 'evaluate', return_value=self.fake_success()), \
+                    patch.object(runner.platform, 'system', return_value='Linux'), \
+                    patch.object(runner.platform, 'machine', return_value='x86_64'):
+                self.assertEqual(runner.main(['--fetch-official', '--report', str(output)]), 0)
+            self.assertEqual(json.loads(output.read_text())['tool']['provenance'], {
+                'kind': 'OFFICIAL_ARCHIVE_SHA256_VERIFIED_THIS_RUN',
+                'archive_sha256': runner.DIGESTS[('Linux', 'amd64')],
+            })
+
+    def test_report_target_rejects_relative_inside_existing_and_symlink(self):
+        repo = Path(runner.__file__).resolve().parents[1]
+        for target in [Path('proof.json'), repo / 'proof.json']:
+            with self.assertRaises(ValueError):
+                runner.report_target(target)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            output = root / 'proof.json'
+            output.write_text('original')
+            with self.assertRaises(ValueError):
+                runner.report_target(output)
+            self.assertEqual(output.read_text(), 'original')
+            link = root / 'link.json'
+            try:
+                link.symlink_to(root / 'missing.json')
+            except (OSError, NotImplementedError):
+                return  # Windows accounts may lack symlink creation privileges.
+            with self.assertRaises(ValueError):
+                runner.report_target(link)
+            self.assertFalse((root / 'missing.json').exists())
+
+    def test_report_existing_fails_before_evaluation(self):
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / 'proof.json'
+            output.write_text('original')
+            with patch.object(runner, 'evaluate') as evaluate:
+                self.assertEqual(runner.main(['--report', str(output)]), 1)
+                evaluate.assert_not_called()
+            self.assertEqual(output.read_text(), 'original')
+
+    def test_missing_engine_or_aggregate_failure_creates_no_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            tool = root / 'fake-promtool'
+            tool.write_bytes(b'fake')
+            output = root / 'proof.json'
+            with patch.object(runner.shutil, 'which', return_value=None):
+                self.assertEqual(runner.main(['--report', str(output)]), 1)
+                self.assertFalse(output.exists())
+            with patch.object(runner, 'evaluate', side_effect=ValueError('engine failed')):
+                self.assertEqual(runner.main(['--promtool', str(tool), '--report', str(output)]), 1)
+                self.assertFalse(output.exists())
+            with patch.object(runner, 'verify_fixtures'), patch.object(
+                    runner, 'run_tool', side_effect=['promtool, version 3.13.1\n platform: linux/amd64',
+                                                    'SUCCESS: 1 rules found', 'SUCCESS', 'no result']):
+                self.assertEqual(runner.main(['--promtool', str(tool), '--report', str(output)]), 1)
+                self.assertFalse(output.exists())
+
+    def test_aggregate_marker_rejects_false_or_duplicate_success(self):
+        for text in ['SUCCESSFUL', 'SUCCESS\nFAILED:', 'SUCCESS\nSUCCESS', 'nothing']:
+            with self.assertRaises(ValueError):
+                runner.require_success(text)
+        runner.require_success('  SUCCESS\n\n')
+        runner.require_success('Checking alert.rules.yml\n  SUCCESS: 1 rules found\n', rule_parser=True)
+
+    def test_report_write_exclusive(self):
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / 'proof.json'
+            runner.write_report(output, {'synthetic': True})
+            with self.assertRaises(ValueError):
+                runner.write_report(output, {'synthetic': False})
+            self.assertEqual(json.loads(output.read_text()), {'synthetic': True})
+
+    def test_python_floor_stops_before_preparation(self):
+        with patch.object(runner.sys, 'version_info', (3, 8, 99)), \
+                patch.object(runner, 'fetch_official') as fetch, patch.object(runner, 'evaluate') as evaluate:
+            self.assertEqual(runner.main(['--fetch-official']), 2)
+            fetch.assert_not_called()
+            evaluate.assert_not_called()
+
+    def test_windows_lexical_report_guard(self):
+        accepted = [r"C:\Users\Operator\proof.json", r"D:\evidence\sample.json"]
+        for path in accepted:
+            runner.validate_windows_report_path(PureWindowsPath(path))
+        rejected = [
+            r"\\server\share\proof.json", r"\\?\C:\evidence\proof.json",
+            r"\\.\C:\evidence\proof.json", r"C:relative.json",
+            r"C:\evidence\foo.json:stream.json", r"C:\evidence\CON.json",
+            r"C:\NUL\proof.json", r"C:\evidence\COM1.log\proof.json",
+            r"C:\evidence.\proof.json", r"C:\evidence \proof.json",
+            r"C:\?data\proof.json",
+        ]
+        for path in rejected:
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                runner.validate_windows_report_path(PureWindowsPath(path))
+
+    def test_fetched_tool_wrong_platform_stops_before_rule_execution(self):
+        tool = Path('mock-promtool')
+        for reported in ['windows/amd64', 'linux/arm64', 'broken-platform']:
+            with patch.object(runner, 'verify_fixtures'), patch.object(
+                    runner, 'run_tool', return_value=f'promtool, version 3.13.1\n platform: {reported}') as call_tool:
+                with self.assertRaisesRegex(ValueError, 'platform does not match'):
+                    runner.evaluate(tool, expected_platform='linux/amd64')
+                call_tool.assert_called_once_with(tool, ['--version'])
+
+    def test_fetched_wrong_platform_cannot_write_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            output = Path(d) / 'proof.json'
+            mismatched = self.fake_success()
+            mismatched['tool_platform'] = 'linux/arm64'
+            with patch.object(runner, 'fetch_official', return_value=Path('mock-promtool')), \
+                    patch.object(runner, 'evaluate', return_value=mismatched), \
+                    patch.object(runner.platform, 'system', return_value='Linux'), \
+                    patch.object(runner.platform, 'machine', return_value='x86_64'):
+                self.assertEqual(runner.main(['--fetch-official', '--report', str(output)]), 1)
+                self.assertFalse(output.exists())
