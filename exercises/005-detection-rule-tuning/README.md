@@ -1,8 +1,10 @@
 # 005 — Detection-rule tuning
 
-**Status: PLANNED — not performed.**
+[Español](README.es.md)
 
-Preparatory offline experiment: [synthetic storage capacity alert (EN)](synthetic-capacity/README.md) · [ES](synthetic-capacity/README.es.md). It verifies a fictional Prometheus rule only; the requirements for this operational exercise remain unchanged.
+**Status: PLANNED — not performed.** (Operational exercise.)
+
+Preparatory offline experiment: [analyst case and simulated L2 handoff](synthetic-capacity/analyst-case.md) · [Español](synthetic-capacity/analyst-case.es.md) · [Reproduce the fixture](synthetic-capacity/README.md#reproduce). It verifies a fictional Prometheus rule and exercises analyst reasoning only; the requirements for this operational exercise remain unchanged. The rest of this page refers strictly to the planned operational tuning, not the synthetic case.
 
 Prerequisites: complete 001 and the applicable gates in the [telemetry roadmap](../../docs/siem-telemetry-roadmap.md). Use the [common investigation template](../_investigation-template.md) for the real report.
 

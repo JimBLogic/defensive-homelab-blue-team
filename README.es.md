@@ -20,7 +20,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 | Reproducir la rama principal | [Guía de despliegue](deploy/README.es.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
 | Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
-| Explorar una prueba offline de reglas verificada | [Alerta sintética de almacenamiento (ES/EN)](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) (no evidencia operativa) |
+| **Consultar un caso SOC reproducible** | [Caso de analista: que desaparezca una alerta no significa recuperación](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md) · [Ejecutar las pruebas sin conexión](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md#reproducir) (solo sintético) |
 
 ## El laboratorio de un vistazo
 
@@ -61,7 +61,7 @@ flowchart LR
 | 4 nov 2026 · WSL2 / Docker Desktop | [Cuatro servicios en marcha y dos observaciones fechadas (EN)](docs/validation-wsl2-2026-11-04.md) | Piloto histórico degradado por telemetría de almacenamiento FS-001. |
 | 5 nov 2026 · recuperación WSL2 | [PR #18, últimas comprobaciones funcionales (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 series de tamaño positivo, 9 de capacidad disponible no negativa, 4 de tamaño no temporal; 0 errores coincidentes en 58 líneas de registro acotadas. Recuperación funcional verificada en ese momento. |
 | 29 dic 2026 · candidata offline Linux | [Registro de validación anclado (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 pruebas unitarias y renderizado real de Compose registrados; sin motor Docker ni ejecución en plataformas objetivo. |
-| 30 dic 2026 · prueba sintética Linux | [Regla de capacidad de almacenamiento](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) | 4 grupos, 20 aserciones declaradas; sin disco real ni alertas operativas. |
+| 30 dic 2026 · evaluación de regla sintética | [Caso de almacenamiento y contraejemplos](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) | 8 grupos, 43 comprobaciones declaradas; 20 originales + 23 adicionales. Sin disco real ni alertas operativas. |
 
 **FS-001:** el informe original del 4 de noviembre conserva su valor como observación histórica degradada. La PR #18 sigue en borrador, sin fusionar. La recuperación del día 5 no acredita estabilidad sostenida, almacenamiento físico de Windows, salud de Raspberry Pi ni finalización del ejercicio 001.
 
@@ -77,7 +77,7 @@ flowchart LR
 | [002 — Triaje de autenticación (EN)](exercises/002-authentication-triage/README.md) | PLANIFICADO | Correlacionar eventos de autenticación con actividad de prueba autorizada. |
 | [003 — Investigación de procesos / PowerShell (EN)](exercises/003-process-or-powershell-investigation/README.md) | PLANIFICADO | Reconstruir árbol de procesos y justificar clasificación. |
 | [004 — Investigación de red / DNS (EN)](exercises/004-network-dns-investigation/README.md) | PLANIFICADO | Correlacionar evidencia de red controlada con un proceso. |
-| [005 — Ajuste de reglas de detección (EN)](exercises/005-detection-rule-tuning/README.md) | PRUEBA OFFLINE VERIFICADA / OPERATIVO PENDIENTE | Comparar una regla antes y después de un cambio acotado y probado. |
+| [005 — Ajuste de reglas de detección](exercises/005-detection-rule-tuning/README.es.md) | CASO SINTÉTICO VERIFICADO / OPERATIVO PENDIENTE | [Caso de analista sintético](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md); comparación real antes/después pendiente. |
 
 Se usa la [misma plantilla de investigación (EN)](exercises/_investigation-template.md). Las correspondencias ATT&CK requieren comportamiento observado, telemetría y confianza declarada; una revisión de salud no suele requerir una correspondencia ATT&CK.
 

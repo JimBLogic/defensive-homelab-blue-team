@@ -1,0 +1,147 @@
+# Additional isolated educational counterexamples; no live stack.
+rule_files:
+  - alert.rules.yml
+evaluation_interval: 1m
+tests:
+  - name: omitted samples can still appear in the query lookback
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"}'
+        values: '35 14 _ _ stale 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: omitted-lookback
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"}'
+            value: 14
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="omitted-lookback"}'
+            value: 120
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="omitted-lookback"}'
+            value: 1
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"}'
+            value: 35
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="omitted-lookback"})'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="omitted-lookback"}'
+            value: 0
+  - name: invalid upper percentage stops firing without proving recovery
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"}'
+        values: '35 14 14 14 110 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: invalid-upper-after-firing
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"}'
+        eval_time: 4m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"}'
+            value: 110
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"}'
+            value: 35
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-upper-after-firing"})'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="invalid-upper-after-firing"}'
+            value: 0
+  - name: invalid negative percentage stops firing without proving recovery
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"}'
+        values: '35 14 14 14 -5 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: invalid-lower-after-firing
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"}'
+        eval_time: 4m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"}'
+            value: -5
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"}'
+            value: 35
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-lower-after-firing"})'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="invalid-lower-after-firing"}'
+            value: 0
+  - name: direct checks for the measured threshold timeline
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle-direct"}'
+        values: '35 14 14 14 15 35'
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",scenario="lifecycle-direct"}'
+        eval_time: 2m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",lab="synthetic",scenario="lifecycle-direct",severity="warning"}'
+            value: 1
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle-direct"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="lifecycle-direct"}'
+            value: 0
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle-direct"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle-direct"}'
+            value: 35

@@ -1,71 +1,98 @@
-# Alerta sintética de capacidad de almacenamiento · experimento offline
+# Alerta sintética de capacidad de almacenamiento · experimento sin conexión
 
-[English](README.md) · [Ejercicio 005 (EN)](../README.md) · [Ejercicio 001 (EN)](../../001-baseline-health-review/README.md)
+[English](README.md) · [Caso de analista: cronología y traspaso](analyst-case.es.md) · [Ejercicio 005 (EN)](../README.md) · [Ejercicio 001 (EN)](../../001-baseline-health-review/README.md)
 
-**Datos de prueba sintéticos verificados, no un caso SOC operativo.** El ejercicio 001, el ejercicio 005, FS-001 y la PR #20 siguen pendientes. No se ha llenado ningún disco, recogido ninguna métrica real, enviado ninguna alerta ni modificado una pila de monitorización en funcionamiento.
+**Datos de prueba sintéticos verificados, no un caso SOC operativo.** El ejercicio 001, el ejercicio operativo 005, FS-001 y la PR #20 siguen pendientes. No se ha llenado ningún disco, recogido ninguna métrica real, enviado ninguna alerta ni modificado una pila de monitorización en funcionamiento.
 
 ## Qué ocurre
 
-La regla aislada evalúa la métrica ficticia `homelab_synthetic_filesystem_available_percent{lab="synthetic"}` una vez por minuto. Una muestra válida inferior al 15% durante dos minutos activa un aviso; exactamente el 15% queda fuera de esa condición. Los valores negativos, superiores al 100% y las etiquetas ajenas al experimento no se tratan como alertas válidas de baja capacidad. El umbral es un ejemplo educativo, no una recomendación para cualquier sistema de archivos real.
+![Dos alertas ficticias en el minuto 3; en el minuto 4 el 15 % medido sale del umbral mientras la otra serie está ausente](../../../media/synthetic-capacity-timeline.es.svg)
 
-```mermaid
-flowchart TD
-    A["Muestra sintética"] --> B{"¿Evidencia útil?"}
-    B -- No --> U["Desconocido: investigar telemetría"]
-    B -- Sí --> C{"¿Disponible < 15%?"}
-    C -- No --> N["Sin alerta: margen normal medido"]
-    C -- Sí --> P["PENDIENTE: mantener 2 min"]
-    P -- "Persiste la condición" --> F["ACTIVA: aviso"]
-    P -- "Regresa un valor normal medido" --> N
-    F -- "Regresa un valor normal medido" --> R["Recuperación respaldada por muestra"]
-    F -- "La muestra deja de estar disponible" --> U
-```
+La regla aislada evalúa la métrica ficticia `homelab_synthetic_filesystem_available_percent{lab="synthetic"}` una vez por minuto. Un valor consultado no negativo inferior al 15 % durante dos minutos activa un aviso; exactamente el 15 % queda fuera de esa condición. Los valores negativos, superiores al 100 % y las etiquetas ajenas al experimento no se tratan como alertas válidas de baja capacidad. **La regla no comprueba la frescura de la muestra.** El umbral es un ejemplo educativo, no una recomendación para cualquier sistema de archivos real.
 
-| Minuto simulado | Capacidad disponible: ciclo normal | Capacidad disponible: alerta seguida de ausencia |
-| --- | --- | --- |
-| 0 | 35% · sin alerta activa | 35% · sin alerta activa |
-| 1 | 14% · pendiente | 14% · pendiente |
-| 2 | 14% · todavía no activa | 14% · todavía no activa |
-| 3 | 14% · activa | 14% · activa |
-| 4 | 15% · sin alerta activa, límite medido | Sin dato · sin alerta activa, **desconocido** |
-| 5 | 35% · sin alerta activa | 35% · sin alerta activa, retorno normal medido |
+En el minuto 4 ambos avisos dejan de estar activos. El 15 % medido respalda la salida del umbral en un escenario; la obsolescencia explícita significa que falta una medición utilizable en el otro. El analista mantiene este último sin resolver hasta obtener una nueva muestra válida. En el minuto 5 se comprueba directamente un 35 % para el escenario de ausencia; el dato de entrada del ciclo original también es 35 % y la réplica separada lo comprueba explícitamente.
 
-La diferencia crucial está en el minuto 4. Que la alerta desaparezca no demuestra por sí solo la recuperación. El caso sin datos pasa a estar ausente (`absent(...) = 1`); una muestra útil posterior del 35% respalda el retorno medido a la normalidad únicamente en este experimento sintético.
+## Más que el estado de una alerta
+
+![Un dato antiguo retenido puede activar el aviso; ausencia explícita, valores inválidos y 35 % reciente requieren decisiones diferentes](../../../media/synthetic-capacity-quality.es.svg)
+
+Los [datos adicionales de prueba](../../../tests/fixtures/synthetic-capacity/triage-counterexamples.test.yml) verifican cuatro grupos: muestras omitidas con un dato retenido de 120 segundos que sigue activando la alerta; obsolescencia explícita; valores inválidos altos y bajos que detienen la alerta sin acreditar normalidad; y comprobaciones directas en una réplica del ciclo. En grupos separados, una nueva muestra del 35 % con antigüedad cero respalda únicamente la salida medida del umbral. Una serie ausente no equivale a cero ni a normalidad. Una muestra omitida (`_`) no es necesariamente obsoleta de forma explícita; consulta la [documentación de consultas de Prometheus (EN)](https://prometheus.io/docs/prometheus/3.13/querying/basics/).
+
+Consulta el [caso completo de analista](analyst-case.es.md) para ver cronología, clasificación, incertidumbre, controles, escalado simulado y traspaso a segundo nivel.
 
 ## Reproducir
 
-Usa la [versión oficial Prometheus 3.13.1](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) correspondiente a tu plataforma, verifica el hash del archivo de distribución antes de extraerlo y añade `promtool` al PATH. Windows PowerShell, WSL2 y Linux pueden emplear los mismos comandos desde la raíz del repositorio; todavía no se ha verificado la ejecución en Windows ni Pi.
+Desde la raíz del repositorio, comprueba que Python 3 está instalado. No se necesita Docker ni un servidor Prometheus activo. El lanzador multiplataforma comprueba los hashes exactos de las pruebas y la versión de Promtool; admite un ejecutable existente **de confianza** o descarga explícitamente una versión oficial fijada a un directorio temporal privado.
+
+**Windows PowerShell**
+
+```powershell
+py -3 --version
+py -3 tests/run_synthetic_capacity.py --fetch-official
+```
+
+**Linux / WSL2 / Raspberry Pi con Linux de 64 bits**
+
+```sh
+python3 --version
+python3 tests/run_synthetic_capacity.py --fetch-official
+```
+
+El parámetro opcional `--fetch-official` descarga un archivo oficial de [Prometheus 3.13.1](https://github.com/prometheus/prometheus/releases/tag/v3.13.1), verifica el SHA-256 fijado del manifiesto oficial y extrae únicamente Promtool en almacenamiento temporal. No instala servicios, cambia PATH ni requiere privilegios de administrador. Selección de archivos compatible: Linux amd64, Linux arm64 y Windows amd64. Otras arquitecturas se detienen con una explicación. Las pruebas CI en máquinas alojadas son independientes de la validación física WSL2/Pi o del despliegue en el dispositivo.
+
+**¿Ya tienes Promtool 3.13.1?** Utiliza `python3 tests/run_synthetic_capacity.py` (Windows: `py -3 tests/run_synthetic_capacity.py`) si está en PATH o añade `--promtool /ruta/a/promtool` (Windows: ruta explícita a `promtool.exe`). Este modo por defecto no descarga nada y confía en la procedencia del ejecutable existente.
+
+<details>
+<summary>Avanzado · comandos exactos de Promtool y hoja de triaje declarativa</summary>
+
+Si has verificado el ejecutable oficial de forma independiente, ejecuta desde la raíz del repositorio:
 
 ```sh
 cd tests/fixtures/synthetic-capacity
 promtool --version
 promtool check rules alert.rules.yml
-promtool test rules alert.test.yml
+promtool test rules alert.test.yml triage-counterexamples.test.yml
 ```
 
-Las pruebas no requieren un servidor Prometheus activo, Docker, objetivo de recopilación, acceso a servicios remotos ni carga sobre un disco real. La descarga de la herramienta es independiente de la evaluación sin conexión. No montes esos archivos en Compose real ni envíes una notificación.
+Para la hoja opcional de analista determinista, comprueba desde la raíz que PyYAML está disponible:
+
+```sh
+python3 -c "import yaml; print(yaml.__version__)"
+python3 tests/replay_synthetic_case.py
+```
+
+Si no está disponible, crea un entorno virtual aislado e instala PyYAML 6.0.3 ([paquete oficial](https://pypi.org/project/PyYAML/6.0.3/)). Esta es la versión usada en la validación local.
+
+```sh
+python3 -m venv .venv-case
+.venv-case/bin/python -m pip install PyYAML==6.0.3
+.venv-case/bin/python tests/replay_synthetic_case.py
+```
+
+Equivalentes en Windows PowerShell:
+
+```powershell
+py -3 -m venv .venv-case
+.\.venv-case\Scripts\python.exe -m pip install PyYAML==6.0.3
+.\.venv-case\Scripts\python.exe tests/replay_synthetic_case.py
+```
+
+La hoja genera seis filas de los datos **originales** revisados y las etiqueta como `DECLARED_FIXTURE_EXPECTATIONS_ONLY`; no es un segundo motor de reglas ni evidencia de valores observados independientemente. No montes estos archivos en Compose real ni envíes notificaciones.
+
+</details>
 
 ## Evidencia — 30 de diciembre de 2026
 
 | Comprobación | Resultado |
 | --- | --- |
-| Revisión exacta de datos de prueba | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
-| Herramienta verificada | Promtool 3.13.1, Linux amd64; SHA-256 del archivo oficial `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
+| Revisión de datos originales (conservada) | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
+| Herramienta local verificada | Promtool 3.13.1, Linux amd64; SHA-256 del archivo oficial `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
 | Validación de regla | SUCCESS: 1 rules found |
-| Pruebas unitarias | SUCCESS, 4 grupos: 11 comprobaciones de alertas activas y 9 de PromQL (20 comprobaciones declaradas en total) |
+| Datos originales | SUCCESS, 4 grupos: 11 comprobaciones de alertas activas + 9 de PromQL (20 comprobaciones declaradas) |
+| Datos adicionales | SUCCESS, 4 grupos: 9 comprobaciones de alertas activas + 14 de PromQL (23 comprobaciones declaradas) |
+| Total | 8 grupos, 20 comprobaciones de alerta + 23 de consulta = 43 comprobaciones declaradas; SUCCESS agregado de ambos archivos |
 | SHA-256 de regla | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
-| SHA-256 de datos de prueba | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
+| SHA-256 de datos originales | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
+| SHA-256 de datos adicionales | `bfe72187a1d62fe8effb029b47d941f0e04a2093ece5562398524a8ef14a8628` |
 
-La herramienta registra un SUCCESS agregado, no un resultado numerado individual para cada comprobación. Son pruebas unitarias de lo esperado frente a lo observado; no 20 alertas reales ni 20 equipos. Consulta la [regla](../../../tests/fixtures/synthetic-capacity/alert.rules.yml) y los [datos de prueba](../../../tests/fixtures/synthetic-capacity/alert.test.yml). Referencias: [pruebas unitarias de reglas Prometheus (EN)](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) y [semántica de reglas de alerta (EN)](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
-
-## Hoja de triaje (solo sintética)
-
-| Pregunta | Decisión |
-| --- | --- |
-| ¿Qué activó el aviso? | Registrar métrica, etiqueta, umbral y duración de dos minutos. |
-| ¿Persiste la alerta? | Comprobar estados pendientes y activos esperados frente a observados. |
-| ¿Ha desaparecido por recuperación o ausencia de datos? | Exigir una muestra válida medida; si está ausente, investigar telemetría, no declarar recuperación. |
-| ¿Qué ocurrió con los controles de límite e inválidos? | Sin activaciones indeseadas. La evidencia inválida no demuestra salud. |
-| ¿Qué actuación tuvo lugar? | Solo evaluación de regla y documentación; ninguna acción correctiva sobre un equipo. |
-
-Posible traspaso simulado: el aviso se activó como estaba previsto; el caso sin datos dejó de estar activo sin evidencia de recuperación; una muestra sintética normal posterior confirmó el retorno medido. En un caso real, identifica el sistema de archivos, la frescura de datos, la carga y el impacto operativo antes de escalar. No se han verificado equipos físicos, entrega de notificaciones, ajuste de Wazuh, técnicas ATT&CK ni incidentes reales. Reanuda los ejercicios operativos solo tras revisar la evidencia real requerida.
+Promtool registra un SUCCESS agregado, no un resultado numerado individual para cada comprobación. Son expectativas declaradas comprobadas por un motor de reglas sin conexión, no 43 alertas reales ni 43 equipos. Referencias: [pruebas unitarias de reglas Prometheus (EN)](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) y [semántica de reglas de alerta (EN)](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/). El [caso de analista](analyst-case.es.md) documenta las decisiones y sus límites.
