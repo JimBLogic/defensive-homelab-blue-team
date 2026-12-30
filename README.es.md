@@ -19,7 +19,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 
 ## El laboratorio de un vistazo
 
-La configuración Compose LITE incluye cuatro servicios por defecto. El diagrama representa el diseño, no la red física doméstica.
+La configuración Compose LITE incluye cuatro servicios por defecto. Este diagrama Mermaid del repositorio representa el diseño del proyecto; no es un gráfico de un fabricante, una captura ni una reconstrucción de la red física doméstica.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
     B --- U
 ```
 
-**Cómo leerlo:** Node Exporter aporta métricas de la vista del motor/equipo Linux a Prometheus y Grafana consulta Prometheus. Uptime Kuma registra disponibilidad por separado. Las tres interfaces de gestión se limitan a loopback por defecto; Node Exporter no publica puertos en el equipo y usa una red interna de métricas. Es el diseño configurado, no una prueba del aislamiento físico o del firewall.
+**Cómo leerlo:** [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) aporta métricas de la vista del motor/equipo Linux a [Prometheus](https://prometheus.io/docs/introduction/overview/) y [Grafana consulta Prometheus](https://grafana.com/docs/grafana/latest/datasources/prometheus/). [Uptime Kuma](https://github.com/louislam/uptime-kuma) registra disponibilidad por separado. Las tres interfaces de gestión se limitan a loopback por defecto; Node Exporter no publica puertos en el equipo y usa una red interna de métricas. Es el diseño configurado, no una prueba del aislamiento físico o del firewall.
 
 [Arquitectura y límites de confianza](docs/architecture.es.md) · [LITE frente a FULL](docs/lite-vs-full.es.md).
 
