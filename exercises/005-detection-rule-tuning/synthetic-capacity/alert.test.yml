@@ -1,0 +1,83 @@
+# Synthetic percentages at one-minute intervals; no exporter or real storage.
+rule_files:
+  - alert.rules.yml
+evaluation_interval: 1m
+tests:
+  - name: low capacity persists then recovers at threshold
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle"}'
+        values: '35 14 14 14 15 35'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: lifecycle
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",scenario="lifecycle"}'
+        eval_time: 1m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",lab="synthetic",scenario="lifecycle",severity="warning"}'
+            value: 1
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="firing",scenario="lifecycle"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="firing",lab="synthetic",scenario="lifecycle",severity="warning"}'
+            value: 1
+  - name: boundary invalid and out-of-scope labels never fire
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="exact-boundary"}'
+        values: '15 15 15 15 15'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-negative"}'
+        values: '-5 -5 -5 -5 -5'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-high"}'
+        values: '110 110 110 110 110'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="unrelated",scenario="excluded"}'
+        values: '2 2 2 2 2'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending"}'
+        eval_time: 1m
+        exp_samples: []
+  - name: stale evidence is absent rather than proof of healthy capacity
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="missing"}'
+        values: '35 14 stale _ _'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="missing"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="missing"}'
+            value: 1
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",scenario="missing"}'
+        eval_time: 3m
+        exp_samples: []
