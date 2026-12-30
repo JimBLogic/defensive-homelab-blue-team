@@ -44,6 +44,11 @@ tests:
         exp_samples:
           - labels: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="firing",lab="synthetic",scenario="lifecycle",severity="warning"}'
             value: 1
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle"}'
+        eval_time: 4m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="lifecycle"}'
+            value: 15
   - name: boundary invalid and out-of-scope labels never fire
     interval: 1m
     input_series:
@@ -80,4 +85,39 @@ tests:
             value: 1
       - expr: 'ALERTS{alertname="SyntheticDiskCapacityLow",alertstate="pending",scenario="missing"}'
         eval_time: 3m
+        exp_samples: []
+  - name: firing stops on stale data before measured normal return
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="firing-then-missing"}'
+        values: '35 14 14 14 stale 35 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: firing-then-missing
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="firing-then-missing"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="firing-then-missing"}'
+            value: 1
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="firing-then-missing"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="firing-then-missing"}'
+            value: 35
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="firing-then-missing"})'
+        eval_time: 5m
         exp_samples: []
