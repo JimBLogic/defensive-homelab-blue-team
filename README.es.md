@@ -15,6 +15,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 | Reproducir la rama principal | [Guía de despliegue (EN)](deploy/README.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
 | Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
+| Explorar una prueba offline de reglas verificada | [Alerta sintética de almacenamiento (ES/EN)](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) (no evidencia operativa) |
 
 ## El laboratorio de un vistazo
 

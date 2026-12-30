@@ -2,6 +2,8 @@
 
 **Status: PLANNED — not performed.**
 
+Preparatory offline experiment: [synthetic storage capacity alert (EN)](synthetic-capacity/README.md) · [ES](synthetic-capacity/README.es.md). It verifies a fictional Prometheus rule only; the requirements for this operational exercise remain unchanged.
+
 Prerequisites: complete 001 and the applicable gates in the [telemetry roadmap](../../docs/siem-telemetry-roadmap.md). Use the [common investigation template](../_investigation-template.md) for the real report.
 
 ## Detection
