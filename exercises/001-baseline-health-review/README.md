@@ -6,7 +6,7 @@
 
 **Deployment-ready defensive baseline · operational validation in progress**
 
-This is the next operational exercise, not a completed case study. Repository preparation and static checks have been performed; the editing environment has no Docker CLI/daemon, no local baseline endpoints and no live homelab access. No live service-health result is asserted.
+This exercise still requires the operator's two observations on the same authorized deployment. Repository checks and synthetic telemetry experiments cannot establish the health of that deployment.
 
 ## Detection
 
@@ -24,7 +24,7 @@ The deployed services should match the reviewed four-service baseline, with loop
 
 Distinguish configured, running, healthy and useful telemetry. A running container or an HTTP 200 is insufficient for a working datasource or a configured Kuma monitor. Compare resource use and cumulative restart counts at two observations at least five minutes apart, explain recent maintenance and investigate any increase. Review filesystem headroom on the actual Docker and Prometheus storage, not just the checkout filesystem.
 
-The collector checks automated observations and leaves explicit manual gaps. Do not enable cAdvisor or collect DNS histories for this review. Do not start or restart services merely to make a check pass.
+Use the [offline pair comparison](../../deploy/scripts/compare-health-reviews.py) for the LITE reports, then review the remaining evidence privately. A matching revision and collector hash cannot confirm container identity. Do not enable cAdvisor or collect DNS histories for this review. Do not start or restart services merely to make a check pass.
 
 ## Timeline
 
@@ -32,6 +32,7 @@ The collector checks automated observations and leaves explicit manual gaps. Do 
 | --- | --- | --- |
 | 2026-10-08 / repository audit | Source configuration and existing safeguards inspected. | This establishes a review procedure, not live deployment. |
 | 2026-10-08 / editing environment | Docker unavailable; baseline loopback endpoints unavailable. | Live review remains NOT VERIFIED. |
+| 2026-12-30 / isolated Linux fixture | Prometheus 3.13.1 on loopback with synthetic exporter metrics. Both targets up at 06:48:10 and 06:53:12 UTC. | The 302-second pair returned INCOMPLETE (exit 2). No actual lab, Grafana panel, Kuma monitor or physical storage was validated. |
 | Pending / homelab host | Two collection times and manual review window. | Replace with actual sanitized facts after execution. |
 
 ## MITRE ATT&CK
