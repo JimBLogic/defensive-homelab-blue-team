@@ -34,9 +34,10 @@ La diferencia crucial está en el minuto 4. Que la alerta desaparezca no demuest
 
 ## Reproducir
 
-Usa la [versión oficial Prometheus 3.13.1](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) correspondiente a tu plataforma, verifica el hash del archivo de distribución antes de extraerlo y añade `promtool` al PATH. Windows PowerShell, WSL2 y Linux pueden emplear los mismos comandos desde esta carpeta; todavía no se ha verificado la ejecución en Windows ni Pi.
+Usa la [versión oficial Prometheus 3.13.1](https://github.com/prometheus/prometheus/releases/tag/v3.13.1) correspondiente a tu plataforma, verifica el hash del archivo de distribución antes de extraerlo y añade `promtool` al PATH. Windows PowerShell, WSL2 y Linux pueden emplear los mismos comandos desde la raíz del repositorio; todavía no se ha verificado la ejecución en Windows ni Pi.
 
 ```sh
+cd tests/fixtures/synthetic-capacity
 promtool --version
 promtool check rules alert.rules.yml
 promtool test rules alert.test.yml
@@ -48,14 +49,14 @@ Las pruebas no requieren un servidor Prometheus activo, Docker, objetivo de reco
 
 | Comprobación | Resultado |
 | --- | --- |
-| Revisión exacta de datos de prueba | [2191947](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/21919472694f47305510db62067754ba78630d4b/exercises/005-detection-rule-tuning/synthetic-capacity) |
+| Revisión exacta de datos de prueba | [f5b5db1](https://github.com/JimBLogic/defensive-homelab-blue-team/tree/f5b5db1e9ee340daa11516d4559f482f2212eeb2/tests/fixtures/synthetic-capacity) |
 | Herramienta verificada | Promtool 3.13.1, Linux amd64; SHA-256 del archivo oficial `962b812371aff838d152b6ff2d56fdb7a6396f5542f48ebf73421b9721f0d103` |
 | Validación de regla | SUCCESS: 1 rules found |
 | Pruebas unitarias | SUCCESS, 4 grupos: 11 comprobaciones de alertas activas y 9 de PromQL (20 comprobaciones declaradas en total) |
 | SHA-256 de regla | `2d2e280b8965c284c6b94230d9602c09cdc76de4ab48eb635d9b03c06974e4f9` |
 | SHA-256 de datos de prueba | `42d7f06689ec4b3cba9fb18eb8dfc309d634d48bd1170b421c0e9bbb3de42bca` |
 
-La herramienta registra un SUCCESS agregado, no un resultado numerado individual para cada comprobación. Son pruebas unitarias de lo esperado frente a lo observado; no 20 alertas reales ni 20 equipos. Consulta la [regla](alert.rules.yml) y los [datos de prueba](alert.test.yml). Referencias: [pruebas unitarias de reglas Prometheus (EN)](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) y [semántica de reglas de alerta (EN)](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
+La herramienta registra un SUCCESS agregado, no un resultado numerado individual para cada comprobación. Son pruebas unitarias de lo esperado frente a lo observado; no 20 alertas reales ni 20 equipos. Consulta la [regla](../../../tests/fixtures/synthetic-capacity/alert.rules.yml) y los [datos de prueba](../../../tests/fixtures/synthetic-capacity/alert.test.yml). Referencias: [pruebas unitarias de reglas Prometheus (EN)](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) y [semántica de reglas de alerta (EN)](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
 
 ## Hoja de triaje (solo sintética)
 
