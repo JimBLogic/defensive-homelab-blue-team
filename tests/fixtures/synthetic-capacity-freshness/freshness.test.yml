@@ -1,0 +1,383 @@
+# Fixed fictional comparison. No live filesystem, exporter or notifications.
+# Reuse untouched original rule by relative reference. Evaluation is once per minute.
+rule_files:
+  - ../synthetic-capacity/alert.rules.yml
+  - freshness.rules.yml
+evaluation_interval: 1m
+tests:
+  - name: fresh positive and exact boundary clearance
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="fresh"}'
+        values: '35 14 14 14 15 35'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: fresh
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: fresh
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="fresh"}'
+        eval_time: 2m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="fresh",severity="warning"}'
+            value: 1
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="fresh"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="fresh"}'
+            value: 0
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="fresh"}'
+        eval_time: 4m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="fresh"}'
+            value: 15
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="fresh"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="fresh"}'
+            value: 0
+  - name: retained old low value differs and hold duration restarts
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"}'
+        values: '35 14 _ _ 14 14 14 stale 35'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: retained
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: retained
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: retained
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: retained
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 6m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: retained
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
+      - eval_time: 7m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="retained"}'
+            value: 60
+      - expr: '(time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})) <= 60'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="retained"}'
+            value: 60
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="retained"}'
+        eval_time: 2m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="retained",severity="warning"}'
+            value: 1
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="retained"}'
+            value: 120
+      - expr: '(time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})) <= 60'
+        eval_time: 3m
+        exp_samples: []
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"}'
+            value: 14
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="retained"}'
+        eval_time: 3m
+        exp_samples: []
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="retained"}'
+            value: 0
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="retained"}'
+        eval_time: 4m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="retained",severity="warning"}'
+            value: 1
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="retained"}'
+        eval_time: 5m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="retained",severity="warning"}'
+            value: 1
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"})'
+        eval_time: 7m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="retained"}'
+            value: 1
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"}'
+        eval_time: 8m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="retained"}'
+            value: 35
+  - name: one minute old sample is inclusive during firing
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="inclusive"}'
+        values: '35 14 14 _ 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: inclusive
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: inclusive
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="inclusive"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="inclusive"}'
+            value: 60
+      - expr: '(time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="inclusive"})) <= 60'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="inclusive"}'
+            value: 60
+  - name: invalid and unrelated series are never valid warnings
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="boundary"}'
+        values: '15 15 15 15 15'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="negative"}'
+        values: '-5 -5 -5 -5 -5'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-high"}'
+        values: '110 110 110 110 110'
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="unrelated",scenario="unrelated"}'
+        values: '2 2 2 2 2'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="boundary"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="boundary"}'
+            value: 15
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="negative"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="negative"}'
+            value: -5
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-high"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="invalid-high"}'
+            value: 110
+      - expr: 'homelab_synthetic_filesystem_available_percent{lab="unrelated",scenario="unrelated"}'
+        eval_time: 3m
+        exp_samples:
+          - labels: 'homelab_synthetic_filesystem_available_percent{lab="unrelated",scenario="unrelated"}'
+            value: 2
+  - name: stale after firing breaks continuity and requires new hold
+    interval: 1m
+    input_series:
+      - series: 'homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="stale-return"}'
+        values: '35 14 14 14 stale _ 14 14 14 35'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: stale-return
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 3m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: stale-return
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: stale-return
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic fixture: available capacity below 15 percent"
+      - eval_time: 8m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts:
+          - exp_labels:
+              lab: synthetic
+              scenario: stale-return
+              severity: warning
+            exp_annotations:
+              summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
+      - eval_time: 9m
+        alertname: SyntheticDiskCapacityLow
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: SyntheticDiskCapacityLowFreshSample
+        exp_alerts: []
+    promql_expr_test:
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="stale-return"})'
+        eval_time: 4m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="stale-return"}'
+            value: 1
+      - expr: 'absent(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="stale-return"})'
+        eval_time: 5m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="stale-return"}'
+            value: 1
+      - expr: 'time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic",scenario="stale-return"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{lab="synthetic",scenario="stale-return"}'
+            value: 0
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="stale-return"}'
+        eval_time: 6m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="stale-return",severity="warning"}'
+            value: 1
+      - expr: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",scenario="stale-return"}'
+        eval_time: 7m
+        exp_samples:
+          - labels: 'ALERTS{alertname="SyntheticDiskCapacityLowFreshSample",alertstate="pending",lab="synthetic",scenario="stale-return",severity="warning"}'
+            value: 1
