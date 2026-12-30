@@ -47,6 +47,60 @@ def container(role="grafana"):
 
 
 class PrivacyAndCorrectness(unittest.TestCase):
+    def test_missing_or_malformed_counters_do_not_become_clean_observations(self):
+        for field, value in (("RestartCount", None), ("RestartCount", True),
+                             ("RestartCount", -1), ("RestartCount", 1.1),
+                             ("OOMKilled", None), ("OOMKilled", "false")):
+            with self.subTest(field=field, value=value):
+                item = container()
+                section = item if field == "RestartCount" else item["State"]
+                if value is None:
+                    section.pop(field)
+                else:
+                    section[field] = value
+                review = health.Review()
+                review.runtime("grafana", item, config())
+                state = next(c for c in review.checks if c["check"] == "grafana.state")
+                self.assertEqual(state["status"], "NOT_VERIFIED")
+                key = "restart_count" if field == "RestartCount" else "oom_killed"
+                self.assertIsNone(state["facts"][key])
+
+    def test_only_a_unique_running_matching_service_can_be_probed(self):
+        cfg = config()
+        for case in ("missing", "duplicate", "stopped", "wrong-port", "other-image", "ok"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / ".env").touch(mode=0o600)
+                item = container()
+                if case == "stopped":
+                    item["State"].update(Status="exited", Running=False)
+                if case == "wrong-port":
+                    item["NetworkSettings"]["Ports"]["3000/tcp"][0]["HostPort"] = "3111"
+                if case == "other-image":
+                    item["Config"]["Image"] = "example/other:1.0.0"
+                items = {"missing": [], "duplicate": [item, item]}.get(case, [item])
+
+                def stub(args, **_):
+                    if args[1] == "info":
+                        return "{}"
+                    if args[1] == "compose":
+                        return json.dumps(cfg)
+                    if args[1] == "ps":
+                        return "fixture" if items else ""
+                    if args[1] == "inspect":
+                        return json.dumps(items)
+                    raise health.Unavailable()
+
+                with patch.dict(os.environ, {"DOCKER_HOST": "unix:///fixture.sock"}, clear=True), \
+                        patch.object(health.shutil, "which", return_value="/fixture/docker"), \
+                        patch.object(health, "DEPLOY", root), patch.object(health, "command", side_effect=stub), \
+                        patch.object(health, "http") as probe:
+                    health.Review().collect()
+                if case == "ok":
+                    probe.assert_called_once_with(3000, "/api/health")
+                else:
+                    probe.assert_not_called()
+
     def test_projection_has_no_arbitrary_runtime_strings(self):
         facts = health.runtime_projection(container(), "grafana", config())
         output = json.dumps(facts)

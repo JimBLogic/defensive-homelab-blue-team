@@ -159,11 +159,13 @@ def runtime_projection(container, role, config):
     )
     logging = host.get("LogConfig", {})
     log_options = logging.get("Config", {})
+    restarts = container.get("RestartCount")
+    oom = state.get("OOMKilled")
     return {
         "state": current_state if current_state in STATES else "unknown",
         "health": health if health in HEALTH else "unknown",
-        "restart_count": integer(container.get("RestartCount", 0)),
-        "oom_killed": state.get("OOMKilled") is True,
+        "restart_count": restarts if type(restarts) is int and restarts >= 0 else None,
+        "oom_killed": oom if isinstance(oom, bool) else None,
         "loopback_bindings": loopback(runtime_ports) and loopback(host_ports)
                              and host.get("NetworkMode") != "host",
         "published_ports_match": actual_ports == expected_ports,
@@ -227,7 +229,7 @@ class Review:
 
     def attempt(self, check, fn):
         try:
-            fn()
+            return fn()
         except (Unavailable, KeyError, TypeError, ValueError, IndexError, AttributeError, StopIteration):
             self.add(check, "NOT_VERIFIED")
 
@@ -280,30 +282,44 @@ class Review:
             if role not in expected:
                 running = sum(i.get("State", {}).get("Running") is True for i in items)
                 self.add(role + ".disabled_profile", "FAIL" if running else "PASS", running_count=running)
+        verified_endpoints = set()
         for role in expected:
             items = by_role.get(role, [])
             if len(items) != 1:
                 self.add(role + ".presence", "FAIL", count=len(items))
                 continue
             container = items[0]
-            self.attempt(role + ".runtime",
-                         lambda r=role, c=container: self.runtime(
-                             r, c, config, docker_desktop=info.get("OperatingSystem") == "Docker Desktop"))
+            matched = self.attempt(role + ".runtime", lambda: self.runtime(
+                role, container, config, docker_desktop=info.get("OperatingSystem") == "Docker Desktop"))
+            if matched:
+                verified_endpoints.add(role)
             cid = container["Id"]
             self.attempt(role + ".resources", lambda r=role, i=cid: self.resources(r, i))
             self.attempt(role + ".log_window", lambda r=role, i=cid: self.logs(r, i))
         self.attempt("disk_capacity", lambda: self.disk(info, by_role))
         self.attempt("host_listeners", self.listeners)
-        self.attempt("prometheus_targets", lambda: self.prometheus(config))
-        self.attempt("grafana_datasource", lambda: self.grafana(config))
-        self.attempt("kuma_http", lambda: self.add(
-            "kuma_http", "PASS" if http(service_port(config, "uptime-kuma", 3001), "/",
-                                         as_json=False, expected_redirect="/dashboard") else "FAIL"))
+        # A configured port alone is insufficient to identify a local service.
+        probes = (
+            ("prometheus", "prometheus_targets", lambda: self.prometheus(config)),
+            ("grafana", "grafana_datasource", lambda: self.grafana(config)),
+            ("uptime-kuma", "kuma_http", lambda: self.add(
+                "kuma_http", "PASS" if http(service_port(config, "uptime-kuma", 3001), "/",
+                                             as_json=False, expected_redirect="/dashboard") else "FAIL")),
+        )
+        for role, name, probe in probes:
+            if role in verified_endpoints:
+                self.attempt(name, probe)
+            else:
+                self.add(name, "NOT_VERIFIED")
         return self.report()
 
     def runtime(self, role, container, config, *, docker_desktop=False):
         facts = runtime_projection(container, role, config)
-        self.add(role + ".state", "PASS" if facts["state"] == "running" else "FAIL",
+        running = facts["state"] == "running" and container["State"].get("Running") is True
+        state_status = "PASS" if running else "FAIL"
+        if running and (facts["restart_count"] is None or facts["oom_killed"] is None):
+            state_status = "NOT_VERIFIED"
+        self.add(role + ".state", state_status,
                  state=facts["state"], restart_count=facts["restart_count"], oom_killed=facts["oom_killed"])
         expected_health = role in ("uptime-kuma", "prometheus", "grafana")
         status = ("PASS" if facts["health"] == "healthy" else "FAIL") if expected_health else "REVIEW_REQUIRED"
@@ -324,6 +340,8 @@ class Review:
                  else "FAIL" if facts["privileged"] else "PASS")
         if facts["oom_killed"]:
             self.add(role + ".oom", "FAIL")
+        return (running and facts["loopback_bindings"] and facts["published_ports_match"]
+                and facts["image_pin_matches"])
 
     def resources(self, role, cid):
         rows = command(["docker", "stats", "--no-stream", "--format", "{{json .}}", cid],
