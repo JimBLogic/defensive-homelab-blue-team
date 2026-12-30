@@ -1,5 +1,7 @@
 # LITE vs FULL
 
+[English](lite-vs-full.md) · [Español](lite-vs-full.es.md) · [Home](../README.md)
+
 | Mode | Intended host | Compose command | Services |
 | --- | --- | --- | --- |
 | LITE | Raspberry Pi 4 around 4 GB RAM | `docker compose --env-file .env -f compose.yaml -f compose.lite.yaml up -d` | Uptime Kuma, Prometheus, Node Exporter, Grafana OSS |
