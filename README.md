@@ -1,8 +1,13 @@
 # Defensive Homelab Blue Team
 
+<picture>
+  <source media="(max-width: 979px)" srcset="media/banner.compact.en.svg">
+  <img src="media/banner.en.svg" alt="Defensive Homelab Blue Team · defensive lab, operational validation pending">
+</picture>
+
 [English](README.md) · [Español](README.es.md) · [JimBLogic portfolio](https://jimblogic.github.io/)
 
-**Deployment-ready defensive baseline · operational validation in progress**
+**Documented defensive baseline · operational validation in progress**
 
 A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/Windows WSL2 learning. It demonstrates how to observe service health, reason about failures, document security boundaries and collect evidence. The Pi deployment and Exercise 001 are not yet verified.
 
@@ -19,7 +24,17 @@ A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/W
 
 ## Lab at a glance
 
+<picture>
+  <source media="(max-width: 979px)" srcset="media/architecture.compact.en.svg">
+  <img src="media/architecture.en.svg" alt="Node Exporter supplies metrics to Prometheus and Grafana; Uptime Kuma checks availability separately; the operator correlates evidence.">
+</picture>
+
+[Open full-size diagram](media/architecture.en.svg)
+
 The LITE Compose configuration has four default services. This repository's Mermaid diagram is a project-specific illustration of design intent, not an upstream vendor diagram, screenshot, or reconstruction of the physical home network.
+
+<details>
+<summary>Detailed architecture and management boundaries (Mermaid)</summary>
 
 ```mermaid
 flowchart LR
@@ -33,6 +48,8 @@ flowchart LR
     B --- U
 ```
 
+</details>
+
 **Reading the diagram:** [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) supplies Linux engine/host-view metrics to [Prometheus](https://prometheus.io/docs/introduction/overview/); [Grafana queries Prometheus](https://grafana.com/docs/grafana/latest/datasources/prometheus/). [Uptime Kuma](https://github.com/louislam/uptime-kuma) separately records availability. The three management interfaces bind to loopback by default; Node Exporter has no published host port and uses an internal metrics network. This is the configured design, not proof of actual firewall or network isolation.
 
 [Detailed architecture and trust boundaries](docs/architecture.md) · [LITE vs FULL](docs/lite-vs-full.md).
@@ -44,12 +61,13 @@ flowchart LR
 | 4 Nov 2026 · WSL2 / Docker Desktop | [Four running services; two timestamped observations](docs/validation-wsl2-2026-11-04.md) | Historical pilot recorded degraded filesystem telemetry (FS-001). |
 | 5 Nov 2026 · WSL2 recovery experiment | [PR #18, final functional storage queries](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 positive size series, 9 non-negative available series, 4 non-temporary size series; 0 matching duplicate/mountinfo errors in 58 bounded log lines. Functional recovery verified at observation time. |
 | 29 Dec 2026 · Linux offline candidate | [Pinned validation record](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 unit tests and real Compose rendering reported; no daemon or target runtime exercised. |
+| 30 Dec 2026 · Linux synthetic fixture | [Storage capacity rule](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) | 4 groups, 20 declared assertions; no real disk or operational alerts. |
 
 **FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
 
 ## Operational evidence
 
-**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The term deployment-ready is a design baseline, not a claim of native operational validation.
+**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The documented baseline describes design, not native operational validation.
 
 ## Exercise queue
 
@@ -59,7 +77,7 @@ flowchart LR
 | [002 — Authentication triage](exercises/002-authentication-triage/README.md) | PLANNED | Correlate authentication events with approved test activity. |
 | [003 — Process / PowerShell investigation](exercises/003-process-or-powershell-investigation/README.md) | PLANNED | Reconstruct a process tree and justify classification. |
 | [004 — Network / DNS investigation](exercises/004-network-dns-investigation/README.md) | PLANNED | Correlate controlled network evidence with a process. |
-| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | PLANNED | Compare a detection rule before and after a narrow tested change. |
+| [005 — Detection-rule tuning](exercises/005-detection-rule-tuning/README.md) | OFFLINE FIXTURE VERIFIED / OPERATIONAL PENDING | Compare a detection rule before and after a narrow tested change. |
 
 Use the [same case template](exercises/_investigation-template.md). ATT&CK mappings require observed behavior, supporting telemetry and stated confidence; a service-health review normally has no ATT&CK mapping.
 
