@@ -63,6 +63,32 @@ class SyntheticFreshnessTests(unittest.TestCase):
             self.assertEqual(self.quiet(freshness.main, []), 1)
             fetch.assert_not_called()
 
+    def test_matrix_is_opt_in_and_reuses_one_verified_download(self):
+        pinned = baseline.DIGESTS[('Linux', 'amd64')]
+        with patch.object(baseline.platform, 'system', return_value='Linux'), \
+                patch.object(baseline.platform, 'machine', return_value='x86_64'), \
+                patch.object(baseline, 'fetch_official', return_value=Path('trusted-promtool')) as fetch, \
+                patch.object(freshness, 'evaluate') as evaluate, \
+                patch.object(freshness, 'sensitivity') as matrix:
+            self.assertEqual(self.quiet(freshness.main, ['--fetch-official']), 0)
+            matrix.assert_not_called()
+            fetch.reset_mock()
+            evaluate.reset_mock()
+            self.assertEqual(self.quiet(freshness.main, ['--fetch-official', '--sensitivity']), 0)
+            fetch.assert_called_once()
+            evaluate.assert_called_once_with(Path('trusted-promtool'), expected_platform='linux/amd64')
+            matrix.assert_called_once_with(Path('trusted-promtool'), expected_platform='linux/amd64',
+                                          archive_digest=pinned)
+
+    def test_failed_comparison_skips_optional_matrix(self):
+        with patch.object(baseline.platform, 'system', return_value='Linux'), \
+                patch.object(baseline.platform, 'machine', return_value='x86_64'), \
+                patch.object(baseline, 'fetch_official', return_value=Path('trusted-promtool')), \
+                patch.object(freshness, 'evaluate', side_effect=ValueError('comparison failed')), \
+                patch.object(freshness, 'sensitivity') as matrix:
+            self.assertEqual(self.quiet(freshness.main, ['--fetch-official', '--sensitivity']), 1)
+            matrix.assert_not_called()
+
     def test_explicit_download_not_reached_on_input_change(self):
         with patch.object(freshness, 'verify_inputs', side_effect=ValueError('fixture differs')), \
                 patch.object(baseline, 'fetch_official') as fetch:

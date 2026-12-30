@@ -1,10 +1,12 @@
 # Defensive Homelab - WSL2 LITE Operational Validation
 
+[Español](validation-wsl2-2026-11-04.es.md)
+
 **Observed date:** 2026-11-04 (UTC)  
 **Result:** DEGRADED - operating with known telemetry gaps and incomplete manual review  
 **Environment:** Ubuntu WSL2 / Docker Desktop; LITE profile  
 **Reviewed source revision:** `b3658b8`  
-**Publication:** Public review draft in PR #13; not merged or approved as a completed exercise
+**Publication:** Published sanitized historical pilot via [merged PR #13](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/13); Exercise 001 remains incomplete
 
 ## Scope and setup
 
@@ -56,6 +58,8 @@ CPU and memory percentages below are point-in-time observations, not capacity fo
 | GRAF-LOG-001 | **REVIEW_REQUIRED** | Five historical Grafana error-level events were identified. None were seen in a later 15-minute window; causes remain partially unclassified, not proven resolved. |
 | BOUNDARY-001 | **NOT TESTED fully** | LAN reachability, Windows firewall policy, remote SSH boundary, all effective permissions and physical Raspberry Pi exposure were not comprehensively verified. |
 
+The finding dispositions mix automated and manual evidence and are not a reconciled numerical breakdown of the aggregate counter. The original reports and counts are preserved; the private raw reports were not re-audited for this publication-status correction.
+
 Other automated `REVIEW_REQUIRED` items remain in the private reports and should not be considered closed by this summary.
 
 ## Test evidence and limitations
@@ -64,4 +68,4 @@ Repository validation (including Compose LITE/FULL rendering) and **29/29 Python
 
 This pilot demonstrates real local service operation and a reproducible failure investigation. It **does not** establish a production-ready deployment, completed investigation/handoff, Raspberry Pi compatibility or completion of [Exercise 001](../exercises/001-baseline-health-review/README.md).
 
-**Review disposition:** Public draft only. Human publication review and PR approval remain pending; do not label Exercise 001 COMPLETED based on this WSL2 pilot.
+**Review disposition:** Public historical pilot; operational closure NOT VERIFIED. Do not label Exercise 001 COMPLETED based on this WSL2 pilot.

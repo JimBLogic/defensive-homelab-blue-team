@@ -22,7 +22,10 @@ SECTIONS = ("Detection", "Evidence", "Initial hypothesis", "Analysis", "Timeline
             "L2 handoff", "Lessons learned", "Detection tuning", "Sanitisation")
 SENSITIVE = {".evtx", ".etl", ".pcap", ".pcapng", ".cap", ".key", ".pem", ".p12", ".pfx",
              ".sqlite", ".sqlite3", ".db", ".kdbx", ".ovpn", ".log", ".zip", ".tar", ".gz"}
-STATUS = "Deployment-ready defensive baseline · operational validation in progress"
+STATUS = {
+    "README.md": "Documented defensive baseline · operational validation in progress",
+    "README.es.md": "Base defensiva documentada · validación operativa en curso",
+}
 
 
 def image_pin(image):
@@ -112,7 +115,7 @@ def markdown_link_issues(root):
     for path in root.rglob("*.md"):
         if ".git" in path.parts:
             continue
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         # Check repository-relative Markdown destinations; external URLs require separate review.
         for target in re.findall(r"!?\[[^\]]*\]\(([^)]+)\)", text):
             target = target.strip().split(" ", 1)[0].strip("<>")
@@ -123,7 +126,7 @@ def markdown_link_issues(root):
             if not resolved.is_relative_to(root.resolve()) or not resolved.exists():
                 issues.append("broken/outside local link: " + path.relative_to(root).as_posix())
             elif parsed.fragment and resolved.is_file() and resolved.suffix == ".md":
-                if urllib.parse.unquote(parsed.fragment) not in headings(resolved.read_text()):
+                if urllib.parse.unquote(parsed.fragment) not in headings(resolved.read_text(encoding="utf-8")):
                     issues.append("broken local anchor: " + path.relative_to(root).as_posix())
     return issues
 
@@ -132,7 +135,7 @@ def evidence_address_issues(root):
     issues = []
     for path in (root / "exercises").rglob("*.md"):
         # Source references and loopback examples are allowed; actual host addresses are not.
-        for value in re.findall(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])", path.read_text()):
+        for value in re.findall(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])", path.read_text(encoding="utf-8")):
             try:
                 address = ipaddress.ip_address(value)
             except ValueError:
@@ -142,33 +145,50 @@ def evidence_address_issues(root):
     return issues
 
 
+def status_statement_issues(root):
+    issues = []
+    for name, label in STATUS.items():
+        path = root / name
+        if not path.is_file() or f"**{label}**" not in path.read_text(encoding="utf-8").splitlines():
+            issues.append("README status statement missing: " + name)
+    return issues
+
+
 def operational_link_issues(root):
     issues = []
-    text = (root / "README.md").read_text()
-    if "\n## Operational evidence\n" not in text:
-        return ["Operational evidence section missing"]
-    section = text.split("\n## Operational evidence\n", 1)[1].split("\n## ", 1)[0]
-    for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", section):
-        path = (root / urllib.parse.urlsplit(target).path).resolve()
-        if not path.is_relative_to((root / "exercises").resolve()) or not path.is_file():
-            issues.append("Operational evidence must link to an exercise report")
-        elif not re.search(r"^\*\*Status:\s*COMPLETED\b", path.read_text(), re.M):
-            issues.append("Operational evidence link is not marked COMPLETED")
+    for filename, title in (("README.md", "Operational evidence"),
+                            ("README.es.md", "Evidencia operativa")):
+        path = root / filename
+        if not path.is_file():
+            issues.append("Operational evidence section missing: " + filename)
+            continue
+        text = path.read_text(encoding="utf-8")
+        marker = "\n## " + title + "\n"
+        if marker not in text:
+            issues.append("Operational evidence section missing: " + filename)
+            continue
+        section = text.split(marker, 1)[1].split("\n## ", 1)[0]
+        for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", section):
+            report = (root / urllib.parse.urlsplit(target).path).resolve()
+            if not report.is_relative_to((root / "exercises").resolve()) or not report.is_file():
+                issues.append("Operational evidence must link to an exercise report: " + filename)
+            elif not re.search(r"^\*\*Status:\s*COMPLETED\b", report.read_text(encoding="utf-8"), re.M):
+                issues.append("Operational evidence link is not marked COMPLETED: " + filename)
     return issues
 
 
 def validate(root=ROOT):
     issues = []
     deploy = root / "deploy"
-    files = {name: yaml.safe_load((deploy / name).read_text()) for name in (
+    files = {name: yaml.safe_load((deploy / name).read_text(encoding="utf-8")) for name in (
         "compose.yaml", "compose.lite.yaml", "compose.full.yaml")}
-    env = dict(line.split("=", 1) for line in (deploy / ".env.example").read_text().splitlines()
+    env = dict(line.split("=", 1) for line in (deploy / ".env.example").read_text(encoding="utf-8").splitlines()
                if line and not line.startswith("#") and "=" in line)
     issues += compose_issues(files["compose.yaml"], files["compose.full.yaml"], files["compose.lite.yaml"], env)
     for path in root.rglob("*.py"):
         if ".git" not in path.parts:
             try:
-                ast.parse(path.read_text())
+                ast.parse(path.read_text(encoding="utf-8"))
             except SyntaxError:
                 issues.append("Python syntax: " + path.relative_to(root).as_posix())
     issues += markdown_link_issues(root)
@@ -181,15 +201,14 @@ def validate(root=ROOT):
         if not path.is_file():
             issues.append("missing investigation file: " + name)
             continue
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         for section in SECTIONS:
             if "\n## " + section + "\n" not in text:
                 issues.append("missing case section: " + name + "/" + section)
         if name != "_investigation-template.md" and not re.search(
                 r"^\*\*Status:\s*(PLANNED|IN PROGRESS|COMPLETED)\b", text, re.M):
             issues.append("case status missing or ambiguous: " + name)
-    if STATUS not in (root / "README.md").read_text():
-        issues.append("README status statement missing")
+    issues += status_statement_issues(root)
     # Do not accept raw binary/runtime evidence even if force-added past .gitignore.
     result = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=True)
     for raw_path in result.stdout.decode().split("\0"):

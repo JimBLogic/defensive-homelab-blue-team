@@ -1,5 +1,6 @@
 """Evaluate only the separate, fictional sample-freshness comparison."""
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -54,6 +55,18 @@ def evaluate(tool, expected_platform=None):
     print('No host data, live alert, operational tuning, improved detection, or recovery verified.')
 
 
+
+def sensitivity(tool, expected_platform=None, archive_digest=None):
+    """Optional research step with the same already prepared executable."""
+    import run_freshness_sensitivity as study
+
+    with tempfile.TemporaryDirectory(prefix='homelab-sensitivity-') as name:
+        result = study.execute_study(tool, Path(name), expected_platform=expected_platform,
+                                     archive_digest=archive_digest)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    print('PASS: separate fixed sensitivity matrix (25 cells, 209 declared expectations).')
+
+
 def main(argv=None):
     if sys.version_info < (3, 9):
         print('STOP: Python 3.9 or newer is required.', file=sys.stderr)
@@ -62,13 +75,19 @@ def main(argv=None):
     source = p.add_mutually_exclusive_group()
     source.add_argument('--promtool', type=Path, help='Explicit existing trusted Promtool 3.13.1')
     source.add_argument('--fetch-official', action='store_true', help='Opt in to the pinned official download')
+    p.add_argument('--sensitivity', action='store_true', help='Also run the separate bounded 25-cell synthetic matrix using the same prepared tool')
     args = p.parse_args(argv)
     try:
         verify_inputs()
         if args.fetch_official:
-            expected = baseline.reported_platform(baseline.platform.system(), baseline.platform.machine())
+            system, machine = baseline.platform.system(), baseline.platform.machine()
+            expected = baseline.reported_platform(system, machine)
+            archive_digest = baseline.archive_spec(system, machine)[2]
             with tempfile.TemporaryDirectory(prefix='homelab-freshness-') as name:
-                evaluate(baseline.fetch_official(Path(name)), expected_platform=expected)
+                tool = baseline.fetch_official(Path(name))
+                evaluate(tool, expected_platform=expected)
+                if args.sensitivity:
+                    sensitivity(tool, expected_platform=expected, archive_digest=archive_digest)
         else:
             tool = args.promtool or shutil.which('promtool')
             if not tool:
@@ -78,6 +97,8 @@ def main(argv=None):
                 raise ValueError('Promtool must be a regular file')
             print('Using existing trusted executable; archive provenance not verified by this run.')
             evaluate(tool)
+            if args.sensitivity:
+                sensitivity(tool)
     except ValueError as exc:
         print(f'STOP: {exc}', file=sys.stderr)
         return 1

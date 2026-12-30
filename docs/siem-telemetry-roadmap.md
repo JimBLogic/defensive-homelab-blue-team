@@ -57,5 +57,5 @@ Define a behavior and required telemetry before writing a rule. Test a benign co
 - [Microsoft Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [Windows failed-logon event 4625](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625)
 - [Wazuh quickstart and resource recommendations](https://documentation.wazuh.com/current/quickstart.html)
-- [Wazuh Windows event-channel collection](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/configuration.html)
+- [Wazuh Windows event-channel collection](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/configuring-log-collection/configuration.html)
 - [KQL overview and tutorials](https://learn.microsoft.com/en-us/kusto/query/)

@@ -38,6 +38,8 @@ Para monitorizar de verdad, determina la frecuencia esperada de recopilación y 
 
 La expresión de antigüedad compara el tiempo de evaluación con la marca temporal de la muestra; consulta la [referencia oficial de funciones](https://prometheus.io/docs/prometheus/3.13/querying/functions/) y la [semántica de reglas de alerta](https://prometheus.io/docs/prometheus/3.13/configuration/alerting_rules/).
 
+**Investigación adicional opcional:** [matriz de 25 celdas sobre la antigüedad de las muestras](freshness-sensitivity.es.md) explora cuatro límites ilustrativos y entre cero y cuatro omisiones. Cuantifica la contrapartida en un diseño ficticio fijo; no recomienda un límite operativo.
+
 ## Reproducir la comparación
 
 Desde la raíz del repositorio, utiliza Python 3.9 o posterior (preferiblemente una versión mantenida; [descargas de Python](https://www.python.org/downloads/)). El lanzador separado usa los mismos hashes oficiales fijados de Promtool que el caso original. No instala ni inicia servicios. Una modificación de los archivos o una versión incorrecta detienen la prueba.

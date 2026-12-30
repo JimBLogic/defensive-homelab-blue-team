@@ -11,16 +11,18 @@
 
 Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en Linux y Windows mediante WSL2. Sirve para observar la salud de los servicios, investigar fallos, documentar límites de seguridad y recopilar evidencia. El despliegue en Pi y el ejercicio 001 siguen sin verificarse.
 
+**Primera revisión:** [Caso de analista en 30 segundos](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md#decisión-en-30-segundos) · [Cinco competencias y evidencia](docs/skills-and-evidence.es.md)
+
 ## Empieza aquí
 
 | Quiero… | Dónde empezar |
 | --- | --- |
-| Entender el laboratorio en 90 segundos | [Arquitectura y estado](#el-laboratorio-de-un-vistazo) |
+| Entender el laboratorio en 90 segundos | [Arquitectura y estado](#el-laboratorio-de-un-vistazo) · [Competencias y evidencia](docs/skills-and-evidence.es.md) |
 | Consultar evidencia real | [Piloto WSL2 y recuperación FS-001](#cronología-de-evidencia) |
 | Reproducir la rama principal | [Guía de despliegue](deploy/README.es.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
 | Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
-| **Consultar un caso SOC reproducible** | [Caso de analista: que desaparezca una alerta no significa recuperación](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md) · [Ejecutar las pruebas sin conexión](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md#reproducir) (solo sintético) |
+| **Consultar un caso SOC sintético reproducible** | [Caso de analista: que desaparezca una alerta no significa recuperación](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md) · [Ejecutar las pruebas sin conexión](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md#reproducir) (solo sintético) |
 
 ## El laboratorio de un vistazo
 
@@ -58,16 +60,18 @@ flowchart LR
 
 | Fecha / entorno | Evidencia | Conclusión |
 | --- | --- | --- |
-| 4 nov 2026 · WSL2 / Docker Desktop | [Cuatro servicios en marcha y dos observaciones fechadas (EN)](docs/validation-wsl2-2026-11-04.md) | Piloto histórico degradado por telemetría de almacenamiento FS-001. |
+| 4 nov 2026 · WSL2 / Docker Desktop | [Cuatro servicios en marcha y dos observaciones fechadas](docs/validation-wsl2-2026-11-04.es.md) | Piloto histórico degradado por telemetría de almacenamiento FS-001. |
 | 5 nov 2026 · recuperación WSL2 | [PR #18, últimas comprobaciones funcionales (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 series de tamaño positivo, 9 de capacidad disponible no negativa, 4 de tamaño no temporal; 0 errores coincidentes en 58 líneas de registro acotadas. Recuperación funcional verificada en ese momento. |
 | 29 dic 2026 · candidata offline Linux | [Registro de validación anclado (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 pruebas unitarias y renderizado real de Compose registrados; sin motor Docker ni ejecución en plataformas objetivo. |
 | 30 dic 2026 · evaluación de regla sintética | [Caso de almacenamiento y contraejemplos](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) | 8 grupos, 43 comprobaciones declaradas; 20 originales + 23 adicionales. Sin disco real ni alertas operativas. |
+| 30 dic 2026 · comparación separada de antigüedad | [Contrapartida entre alerta y antigüedad](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-comparison.es.md) | 5 grupos, 69 comprobaciones declaradas, SUCCESS agregado sin conexión en tres plataformas alojadas. Sin ajuste operativo. |
+| 30 dic 2026 · estudio sintético acotado de sensibilidad | [Comparación de 25 celdas](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-sensitivity.es.md) | 5 grupos, 209 comprobaciones declaradas; SUCCESS agregado local. Sin inferir tasas reales ni un umbral óptimo. |
 
 **FS-001:** el informe original del 4 de noviembre conserva su valor como observación histórica degradada. La PR #18 sigue en borrador, sin fusionar. La recuperación del día 5 no acredita estabilidad sostenida, almacenamiento físico de Windows, salud de Raspberry Pi ni finalización del ejercicio 001.
 
 ## Evidencia operativa
 
-**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La etiqueta de estado **Base defensiva preparada para despliegue · validación operativa en curso** describe el diseño de despliegue documentado, no una validación operativa nativa.
+**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La etiqueta de estado **Base defensiva documentada · validación operativa en curso** describe el diseño de despliegue documentado, no una validación operativa nativa.
 
 ## Cola de ejercicios
 
