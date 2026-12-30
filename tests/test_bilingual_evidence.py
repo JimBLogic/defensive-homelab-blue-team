@@ -65,8 +65,11 @@ class BilingualEvidenceTests(unittest.TestCase):
         self.assertIn('NOT VERIFIED', self.es)
         self.assertIn('29/29', self.en)
         self.assertIn('29/29', self.es)
-        self.assertNotRegex(self.en, r'^\*\*Status:\s*COMPLETED\b')
-        self.assertNotRegex(self.es, r'^\*\*Status:\s*COMPLETED\b')
+        completion = r'(?m)^\*\*(?:Status|Estado):\s*(?:COMPLETED|COMPLETADO)\b'
+        self.assertRegex('# Fictional example\n\n**Status: COMPLETED**\n', completion)
+        self.assertRegex('# Ejemplo ficticio\n\n**Estado: COMPLETADO**\n', completion)
+        self.assertNotRegex(self.en, completion)
+        self.assertNotRegex(self.es, completion)
 
 
 if __name__ == '__main__':
