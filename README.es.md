@@ -67,7 +67,7 @@ flowchart LR
 
 ## Evidencia operativa
 
-**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La base documentada describe el diseño, no una validación operativa nativa.
+**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La etiqueta de estado **Base defensiva preparada para despliegue · validación operativa en curso** describe el diseño de despliegue documentado, no una validación operativa nativa.
 
 ## Cola de ejercicios
 

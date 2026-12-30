@@ -67,7 +67,7 @@ flowchart LR
 
 ## Operational evidence
 
-**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The documented baseline describes design, not native operational validation.
+**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The repository status label **Deployment-ready defensive baseline · operational validation in progress** describes the documented deployment design, not native operational validation.
 
 ## Exercise queue
 
