@@ -20,6 +20,8 @@ Los [datos adicionales de prueba](../../../tests/fixtures/synthetic-capacity/tri
 
 Consulta el [caso completo de analista](analyst-case.es.md) para ver cronología, clasificación, incertidumbre, controles, escalado simulado y traspaso a segundo nivel.
 
+**Comparación avanzada opcional:** [¿Qué ocurre si la alerta exige también muestras recientes?](freshness-comparison.es.md) Compara dos reglas ficticias sin modificar la original, incluida la alerta que la condición de antigüedad puede perder.
+
 ## Reproducir
 
 Desde la raíz del repositorio, comprueba que Python 3.9 o posterior está instalado (preferiblemente una versión mantenida, como 3.11 o posterior; [descargas oficiales de Python](https://www.python.org/downloads/)). Si falla el comando de versión, instala Python desde la fuente oficial o tu distribución y vuelve a abrir la terminal antes de continuar. No se necesita Docker ni un servidor Prometheus activo. El lanzador multiplataforma comprueba los hashes exactos de las pruebas y la versión de Promtool; admite un ejecutable existente **de confianza** o descarga explícitamente una versión oficial fijada a un directorio temporal privado.

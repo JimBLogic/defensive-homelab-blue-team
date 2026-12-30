@@ -20,6 +20,8 @@ The [supplemental fixture](../../../tests/fixtures/synthetic-capacity/triage-cou
 
 Read the [full analyst case](analyst-case.md) for the timeline, classifications, uncertainty, control cases, simulated escalation and L2 handoff.
 
+**Optional advanced comparison:** [What happens if the warning also requires recent samples?](freshness-comparison.md) Compare two fictional rules without changing the original, including the warning an age gate can lose.
+
 ## Reproduce
 
 From the repository root, confirm Python 3.9 or newer is installed (prefer a maintained release such as 3.11 or newer; [official Python downloads](https://www.python.org/downloads/)). If the version command fails, install Python from the official source or your distribution and reopen the terminal before continuing. No Docker or running Prometheus server is needed. The portable runner checks the exact fixture hashes and Promtool version; it accepts an existing **trusted** executable or explicitly downloads a pinned official release to a private temporary directory.

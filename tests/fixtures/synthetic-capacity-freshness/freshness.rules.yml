@@ -1,0 +1,17 @@
+# Standalone fictional freshness candidate. Comparison only; never deploy.
+groups:
+  - name: synthetic-capacity-freshness-fixture
+    interval: 1m
+    rules:
+      - alert: SyntheticDiskCapacityLowFreshSample
+        expr: |
+          (homelab_synthetic_filesystem_available_percent{lab="synthetic"} < 15)
+          and
+          (homelab_synthetic_filesystem_available_percent{lab="synthetic"} >= 0)
+          and
+          ((time() - timestamp(homelab_synthetic_filesystem_available_percent{lab="synthetic"})) <= 60)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Synthetic freshness candidate: available capacity below 15 percent and sample age at most 60 seconds"
