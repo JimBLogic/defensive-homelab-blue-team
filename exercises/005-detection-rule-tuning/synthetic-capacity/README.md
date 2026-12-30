@@ -26,6 +26,8 @@ Read the [full analyst case](analyst-case.md) for the timeline, classifications,
 
 From the repository root, confirm Python 3.9 or newer is installed (prefer a maintained release such as 3.11 or newer; [official Python downloads](https://www.python.org/downloads/)). If the version command fails, install Python from the official source or your distribution and reopen the terminal before continuing. No Docker or running Prometheus server is needed. The portable runner checks the exact fixture hashes and Promtool version; it accepts an existing **trusted** executable or explicitly downloads a pinned official release to a private temporary directory.
 
+**Downloading instead of cloning?** For these offline runners you can use GitHub’s **Code → Download ZIP**, extract it, and open the terminal at the extracted repository root (the folder containing `tests`). Git is not needed for the offline rule runners; the separate full repository validator uses Git and Compose. A clean exported source tree was checked on Linux in a path containing spaces and a non-ASCII character, with all three experiments and report readback passing.
+
 **Windows PowerShell**
 
 ```powershell
