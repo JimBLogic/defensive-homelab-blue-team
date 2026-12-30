@@ -11,16 +11,18 @@
 
 A reproducible, local-first Docker lab designed for a Raspberry Pi 4 and Linux/Windows WSL2 learning. It demonstrates how to observe service health, reason about failures, document security boundaries and collect evidence. The Pi deployment and Exercise 001 are not yet verified.
 
+**First review:** [30-second analyst case](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.md#decision-in-30-seconds) · [Five skills and evidence](docs/skills-and-evidence.md)
+
 ## Start here
 
 | I want to… | Go to |
 | --- | --- |
-| Understand the lab in 90 seconds | [Architecture and status below](#lab-at-a-glance) |
+| Understand the lab in 90 seconds | [Architecture and status below](#lab-at-a-glance) · [Skills and evidence](docs/skills-and-evidence.md) |
 | Inspect real pilot evidence | [WSL2 observations and FS-001 recovery](#evidence-timeline) |
 | Reproduce the current main branch | [Deployment guide](deploy/README.md) · [Repository checks](#reproduce-and-validate) |
 | Review the guided Windows/Linux candidate | [Pinned candidate quickstart](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (not merged or runtime-validated) |
 | Run the next SOC exercise | [Operator walkthrough (EN/ES)](exercises/001-baseline-health-review/operator-guide.md) · [Exercise queue](#exercise-queue) |
-| **See a reproducible SOC triage case** | [Analyst case: an alert disappearing is not recovery](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.md) · [Run the offline checks](exercises/005-detection-rule-tuning/synthetic-capacity/README.md#reproduce) (synthetic only) |
+| **See a reproducible synthetic SOC triage case** | [Analyst case: an alert disappearing is not recovery](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.md) · [Run the offline checks](exercises/005-detection-rule-tuning/synthetic-capacity/README.md#reproduce) (synthetic only) |
 
 ## Lab at a glance
 
@@ -62,12 +64,14 @@ flowchart LR
 | 5 Nov 2026 · WSL2 recovery experiment | [PR #18, final functional storage queries](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 positive size series, 9 non-negative available series, 4 non-temporary size series; 0 matching duplicate/mountinfo errors in 58 bounded log lines. Functional recovery verified at observation time. |
 | 29 Dec 2026 · Linux offline candidate | [Pinned validation record](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 unit tests and real Compose rendering reported; no daemon or target runtime exercised. |
 | 30 Dec 2026 · synthetic rule evaluation | [Storage capacity case and counterexamples](exercises/005-detection-rule-tuning/synthetic-capacity/README.md) | 8 groups, 43 declared assertions; 20 original + 23 supplements. No real disk or operational alerts. |
+| 30 Dec 2026 · separate freshness comparison | [Warning and sample-age trade-off](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-comparison.md) | 5 groups, 69 declared assertions, offline aggregate SUCCESS on three hosted platforms. No live tuning. |
+| 30 Dec 2026 · bounded synthetic sensitivity study | [25-cell comparison](exercises/005-detection-rule-tuning/synthetic-capacity/freshness-sensitivity.md) | 5 groups, 209 declared expectations; local aggregate SUCCESS. No real-world rate or optimal threshold inferred. |
 
 **FS-001:** the original 4 Nov report remains a valid historical degraded observation. PR #18 is still draft/unmerged; the 5 Nov recovery does not establish sustained stability, the physical Windows disk, Raspberry Pi health, or completion of Exercise 001.
 
 ## Operational evidence
 
-**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The repository status label **Deployment-ready defensive baseline · operational validation in progress** describes the documented deployment design, not native operational validation.
+**No completed operational exercise is published yet.** Raspberry Pi: NOT TESTED. Only human-reviewed completed reports under `exercises/` count; static tests and the WSL2 pilot cannot close Exercise 001. The repository status label **Documented defensive baseline · operational validation in progress** describes the documented deployment design, not native operational validation.
 
 ## Exercise queue
 

@@ -77,10 +77,32 @@ class GuardrailTests(unittest.TestCase):
             folder = root / "exercises"
             folder.mkdir()
             (root / "README.md").write_text("# Lab\n\n## Operational evidence\n[case](exercises/case.md)\n")
+            (root / "README.es.md").write_text("# Lab\n\n## Evidencia operativa\n")
             (folder / "case.md").write_text("# Case\n\n**Status: PLANNED**\n")
             self.assertEqual(len(guard.operational_link_issues(root)), 1)
             (folder / "case.md").write_text("# Case\n\n**Status: COMPLETED**\n")
             self.assertEqual(guard.operational_link_issues(root), [])
+
+    def test_localized_operational_evidence_cannot_link_unverified_case(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "exercises").mkdir()
+            (root / "README.md").write_text("# Lab\n\n## Operational evidence\n")
+            (root / "README.es.md").write_text("# Lab\n\n## Evidencia operativa\n[Caso](exercises/fixture.md)\n")
+            (root / "exercises/fixture.md").write_text("# Fixture\n\n**Status: PLANNED**\n")
+            self.assertEqual(len(guard.operational_link_issues(root)), 1)
+            (root / "exercises/fixture.md").write_text("# Fixture\n\n**Status: COMPLETED**\n")
+            self.assertEqual(guard.operational_link_issues(root), [])
+
+    def test_documented_status_required_in_both_languages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, label in guard.STATUS.items():
+                (root / name).write_text("# Lab\n\n**" + label + "**\n", encoding="utf-8")
+            self.assertEqual(guard.status_statement_issues(root), [])
+            (root / "README.es.md").write_text("# Lab\n\nNo status\n")
+            self.assertEqual(guard.status_statement_issues(root),
+                             ["README status statement missing: README.es.md"])
 
     def test_exercise_addresses_rejected_without_printing_value(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -13,6 +13,8 @@ on:
       - 'tests/fixtures/synthetic-capacity-freshness/**'
       - 'tests/run_synthetic_freshness.py'
       - 'tests/test_synthetic_freshness.py'
+      - 'tests/run_freshness_sensitivity.py'
+      - 'tests/test_freshness_sensitivity.py'
   pull_request:
     paths:
       - '.github/workflows/synthetic-capacity.yml'
@@ -25,6 +27,8 @@ on:
       - 'tests/fixtures/synthetic-capacity-freshness/**'
       - 'tests/run_synthetic_freshness.py'
       - 'tests/test_synthetic_freshness.py'
+      - 'tests/run_freshness_sensitivity.py'
+      - 'tests/test_freshness_sensitivity.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,6 +52,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_synthetic_runner.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
+          python3 -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
@@ -61,9 +66,9 @@ jobs:
           path: ${{ runner.temp }}/synthetic-capacity-report.json
           if-no-files-found: error
           retention-days: 30
-      - name: Evaluate separate fictional freshness comparison
+      - name: Evaluate separate fictional freshness comparison and optional sensitivity matrix
         run: |
-          python3 -B tests/run_synthetic_freshness.py --fetch-official
+          python3 -B tests/run_synthetic_freshness.py --fetch-official --sensitivity
   linux-arm64:
     name: Synthetic fixture on linux-arm64
     runs-on: ubuntu-24.04-arm
@@ -80,6 +85,7 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_synthetic_runner.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_report.py -v
           python3 -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
+          python3 -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python3 -B tests/run_synthetic_capacity.py --fetch-official --report "$RUNNER_TEMP/synthetic-capacity-report.json"
@@ -93,9 +99,9 @@ jobs:
           path: ${{ runner.temp }}/synthetic-capacity-report.json
           if-no-files-found: error
           retention-days: 30
-      - name: Evaluate separate fictional freshness comparison
+      - name: Evaluate separate fictional freshness comparison and optional sensitivity matrix
         run: |
-          python3 -B tests/run_synthetic_freshness.py --fetch-official
+          python3 -B tests/run_synthetic_freshness.py --fetch-official --sensitivity
   windows-amd64:
     name: Synthetic fixture on windows-amd64
     runs-on: windows-2025
@@ -112,6 +118,7 @@ jobs:
           python -B -m unittest discover -s tests -p test_synthetic_runner.py -v
           python -B -m unittest discover -s tests -p test_synthetic_report.py -v
           python -B -m unittest discover -s tests -p test_synthetic_freshness.py -v
+          python -B -m unittest discover -s tests -p test_freshness_sensitivity.py -v
       - name: Verify the pinned release and evaluate fictional fixtures
         run: |
           python -B tests/run_synthetic_capacity.py --fetch-official --report (Join-Path $env:RUNNER_TEMP "synthetic-capacity-report.json")
@@ -125,6 +132,6 @@ jobs:
           path: ${{ runner.temp }}/synthetic-capacity-report.json
           if-no-files-found: error
           retention-days: 30
-      - name: Evaluate separate fictional freshness comparison
+      - name: Evaluate separate fictional freshness comparison and optional sensitivity matrix
         run: |
-          python -B tests/run_synthetic_freshness.py --fetch-official
+          python -B tests/run_synthetic_freshness.py --fetch-official --sensitivity

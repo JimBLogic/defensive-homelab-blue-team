@@ -38,6 +38,8 @@ For real monitoring, determine the expected scrape/evaluation cadence and measur
 
 The age expression compares evaluation time with sample timestamp; see the official [Prometheus function reference](https://prometheus.io/docs/prometheus/3.13/querying/functions/) and [alerting-rule semantics](https://prometheus.io/docs/prometheus/3.13/configuration/alerting_rules/).
 
+**Optional deeper study:** [25-cell sample-age sensitivity matrix](freshness-sensitivity.md) explores four illustrative age limits and zero to four omissions. It quantifies the trade-off in a fixed fictional design; no operational threshold is recommended.
+
 ## Reproduce the comparison
 
 Use the repository root and Python 3.9 or newer (prefer a maintained release; [Python downloads](https://www.python.org/downloads/)). The separate runner uses the same fixed official Promtool archive pins as the original case. It does not install or start services. A changed fixture or wrong version stops the test.
