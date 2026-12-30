@@ -1,8 +1,13 @@
 # Defensive Homelab Blue Team
 
+<picture>
+  <source media="(max-width: 979px)" srcset="media/banner.compact.es.svg">
+  <img src="media/banner.es.svg" alt="Defensive Homelab Blue Team · laboratorio defensivo, validación operativa pendiente">
+</picture>
+
 [Español](README.es.md) · [English](README.md) · [Portfolio de JimBLogic](https://jimblogic.github.io/)
 
-**Base defensiva preparada para despliegue · validación operativa en curso**
+**Base defensiva documentada · validación operativa en curso**
 
 Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en Linux y Windows mediante WSL2. Sirve para observar la salud de los servicios, investigar fallos, documentar límites de seguridad y recopilar evidencia. El despliegue en Pi y el ejercicio 001 siguen sin verificarse.
 
@@ -19,7 +24,17 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 
 ## El laboratorio de un vistazo
 
+<picture>
+  <source media="(max-width: 979px)" srcset="media/architecture.compact.es.svg">
+  <img src="media/architecture.es.svg" alt="Node Exporter entrega métricas a Prometheus y Grafana; Uptime Kuma comprueba disponibilidad por separado; el operador contrasta evidencias.">
+</picture>
+
+[Ver diagrama completo](media/architecture.es.svg)
+
 La configuración Compose LITE incluye cuatro servicios por defecto. Este diagrama Mermaid del repositorio representa el diseño del proyecto; no es un gráfico de un fabricante, una captura ni una reconstrucción de la red física doméstica.
+
+<details>
+<summary>Ver arquitectura detallada y límites de gestión (Mermaid)</summary>
 
 ```mermaid
 flowchart LR
@@ -33,6 +48,8 @@ flowchart LR
     B --- U
 ```
 
+</details>
+
 **Cómo leerlo:** [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) aporta métricas de la vista del motor/equipo Linux a [Prometheus](https://prometheus.io/docs/introduction/overview/) y [Grafana consulta Prometheus](https://grafana.com/docs/grafana/latest/datasources/prometheus/). [Uptime Kuma](https://github.com/louislam/uptime-kuma) registra disponibilidad por separado. Las tres interfaces de gestión se limitan a loopback por defecto; Node Exporter no publica puertos en el equipo y usa una red interna de métricas. Es el diseño configurado, no una prueba del aislamiento físico o del firewall.
 
 [Arquitectura y límites de confianza](docs/architecture.es.md) · [LITE frente a FULL](docs/lite-vs-full.es.md).
@@ -44,12 +61,13 @@ flowchart LR
 | 4 nov 2026 · WSL2 / Docker Desktop | [Cuatro servicios en marcha y dos observaciones fechadas (EN)](docs/validation-wsl2-2026-11-04.md) | Piloto histórico degradado por telemetría de almacenamiento FS-001. |
 | 5 nov 2026 · recuperación WSL2 | [PR #18, últimas comprobaciones funcionales (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/pull/18) | 9 series de tamaño positivo, 9 de capacidad disponible no negativa, 4 de tamaño no temporal; 0 errores coincidentes en 58 líneas de registro acotadas. Recuperación funcional verificada en ese momento. |
 | 29 dic 2026 · candidata offline Linux | [Registro de validación anclado (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/guided-validation-2026-12-29.md) | 43/43 pruebas unitarias y renderizado real de Compose registrados; sin motor Docker ni ejecución en plataformas objetivo. |
+| 30 dic 2026 · prueba sintética Linux | [Regla de capacidad de almacenamiento](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md) | 4 grupos, 20 aserciones declaradas; sin disco real ni alertas operativas. |
 
 **FS-001:** el informe original del 4 de noviembre conserva su valor como observación histórica degradada. La PR #18 sigue en borrador, sin fusionar. La recuperación del día 5 no acredita estabilidad sostenida, almacenamiento físico de Windows, salud de Raspberry Pi ni finalización del ejercicio 001.
 
 ## Evidencia operativa
 
-**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La expresión preparada para despliegue describe el diseño de base, no una validación operativa nativa.
+**Todavía no hay ningún ejercicio operativo completado publicado.** Raspberry Pi: NO PROBADO. Solo cuentan los informes revisados por una persona y marcados como completados en `exercises/`; las pruebas estáticas y el piloto no cierran el ejercicio 001. La etiqueta de estado **Base defensiva preparada para despliegue · validación operativa en curso** describe el diseño de despliegue documentado, no una validación operativa nativa.
 
 ## Cola de ejercicios
 
@@ -59,7 +77,7 @@ flowchart LR
 | [002 — Triaje de autenticación (EN)](exercises/002-authentication-triage/README.md) | PLANIFICADO | Correlacionar eventos de autenticación con actividad de prueba autorizada. |
 | [003 — Investigación de procesos / PowerShell (EN)](exercises/003-process-or-powershell-investigation/README.md) | PLANIFICADO | Reconstruir árbol de procesos y justificar clasificación. |
 | [004 — Investigación de red / DNS (EN)](exercises/004-network-dns-investigation/README.md) | PLANIFICADO | Correlacionar evidencia de red controlada con un proceso. |
-| [005 — Ajuste de reglas de detección (EN)](exercises/005-detection-rule-tuning/README.md) | PLANIFICADO | Comparar una regla antes y después de un cambio acotado y probado. |
+| [005 — Ajuste de reglas de detección (EN)](exercises/005-detection-rule-tuning/README.md) | PRUEBA OFFLINE VERIFICADA / OPERATIVO PENDIENTE | Comparar una regla antes y después de un cambio acotado y probado. |
 
 Se usa la [misma plantilla de investigación (EN)](exercises/_investigation-template.md). Las correspondencias ATT&CK requieren comportamiento observado, telemetría y confianza declarada; una revisión de salud no suele requerir una correspondencia ATT&CK.
 
