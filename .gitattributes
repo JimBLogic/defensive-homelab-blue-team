@@ -3,3 +3,6 @@ tests/fixtures/synthetic-capacity/*.yml text eol=lf
 
 # The separate freshness comparison is also byte-pinned.
 tests/fixtures/synthetic-capacity-freshness/*.yml text eol=lf
+
+# FS-001 fictional evidence JSON commitments must survive native Windows checkout.
+tests/fixtures/fs001-evidence/**/*.json text eol=lf

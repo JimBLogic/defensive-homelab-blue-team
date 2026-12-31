@@ -1,0 +1,40 @@
+{
+  "schema": "homelab-fs001-alerts-v1",
+  "synthetic": true,
+  "case_id": "FS-001-SYNTHETIC",
+  "target": "synthetic-filesystem",
+  "clock": "relative-seconds",
+  "alert_name": "SyntheticDiskCapacityLowFreshSample",
+  "evaluations": [
+    {
+      "t_seconds": 0,
+      "state": "inactive",
+      "transition": "none"
+    },
+    {
+      "t_seconds": 60,
+      "state": "pending",
+      "transition": "none"
+    },
+    {
+      "t_seconds": 120,
+      "state": "pending",
+      "transition": "none"
+    },
+    {
+      "t_seconds": 180,
+      "state": "firing",
+      "transition": "firing"
+    },
+    {
+      "t_seconds": 240,
+      "state": "inactive",
+      "transition": "resolved"
+    },
+    {
+      "t_seconds": 300,
+      "state": "inactive",
+      "transition": "none"
+    }
+  ]
+}

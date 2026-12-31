@@ -21,6 +21,7 @@ Laboratorio Docker reproducible, pensado para Raspberry Pi 4 y para aprender en 
 | Consultar evidencia real | [Piloto WSL2 y recuperación FS-001](#cronología-de-evidencia) |
 | Reproducir la rama principal | [Guía de despliegue](deploy/README.es.md) · [Comprobaciones](#reproducir-y-validar) |
 | Revisar la candidata guiada para Windows/Linux | [Guía anclada (EN)](https://github.com/JimBLogic/defensive-homelab-blue-team/blob/d735e66d17cfcef6f7e0585fbca0e0da687e4697/docs/quickstart.md) (sin fusionar ni validar en ejecución) |
+| Practicar cómo documentar una decisión SOC sin modificar el equipo | [Paquete de evidencia FS-001: práctica sin conexión](exercises/001-baseline-health-review/fs001-evidence-pack.es.md) (solo sintético; resultado operativo sin verificar) |
 | Ejecutar el siguiente ejercicio SOC | [Guía del operador (ES/EN)](exercises/001-baseline-health-review/operator-guide.es.md) · [Cola de ejercicios](#cola-de-ejercicios) |
 | **Consultar un caso SOC sintético reproducible** | [Caso de analista: que desaparezca una alerta no significa recuperación](exercises/005-detection-rule-tuning/synthetic-capacity/analyst-case.es.md) · [Ejecutar las pruebas sin conexión](exercises/005-detection-rule-tuning/synthetic-capacity/README.es.md#reproducir) (solo sintético) |
 

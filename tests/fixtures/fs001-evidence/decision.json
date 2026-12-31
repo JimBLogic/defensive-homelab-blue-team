@@ -1,0 +1,23 @@
+{
+  "schema": "homelab-fs001-decision-v1",
+  "synthetic": true,
+  "case_id": "FS-001-SYNTHETIC",
+  "target": "synthetic-filesystem",
+  "clock": "relative-seconds",
+  "threshold_percent": 15,
+  "duration_seconds": 120,
+  "evaluation_interval_seconds": 60,
+  "max_sample_age_seconds": 60,
+  "acknowledged_at_seconds": 210,
+  "recovered_at_seconds": 240,
+  "classification": "CAPACITY_WARNING",
+  "disposition": "SYNTHETIC_RESOLVED",
+  "reason_codes": [
+    "BEFORE_HEALTHY",
+    "SUSTAINED_LOW",
+    "FIRING_OBSERVED",
+    "ACKNOWLEDGED",
+    "FRESH_RECOVERY",
+    "POST_RECOVERY_CONFIRMED"
+  ]
+}
