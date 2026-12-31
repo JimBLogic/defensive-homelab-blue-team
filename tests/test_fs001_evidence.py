@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -421,38 +422,75 @@ class FS001EvidenceTests(unittest.TestCase):
 
     def test_native_fixture_metadata_cross_view_diagnostic_and_same_view_mutation(self):
         # Native hosted Windows/Linux diagnostic, not real workstation data.
-        # Emit only comparison BOOLEANS and Python version, never file paths,
-        # device/inode identifiers or raw timestamps.
+        # Emit only comparison BOOLEANS, fixed case labels and Python version,
+        # never paths, identifiers, old revision tuple values or timestamps.
+        def views(path):
+            path_info=path.lstat()
+            with path.open("rb") as stream:
+                fd_info=os.fstat(stream.fileno())
+                fd_repeat=os.fstat(stream.fileno())
+            return path_info,fd_info,path.lstat(),fd_repeat
+
+        def observe(label,path,prior=None):
+            by_path,by_fd,path_repeat,fd_repeat=views(path)
+            birth_available=hasattr(by_path,"st_birthtime_ns") and hasattr(by_fd,"st_birthtime_ns")
+            # Full pre-fix tuple equality and normalized equality are reported
+            # separately. Never assert a particular OS exhibits the mismatch.
+            old_equal=validator._file_revision(by_path)==validator._file_revision(by_fd)
+            normalized_equal=validator._cross_view_revision(by_path)==validator._cross_view_revision(by_fd)
+            path_before,fd_before=prior if prior is not None else (by_path,by_fd)
+            diagnostic={
+                "case":label,
+                "python_version":".".join(str(part) for part in sys.version_info[:3]),
+                "dev_equal":by_path.st_dev==by_fd.st_dev,
+                "ino_equal":by_path.st_ino==by_fd.st_ino,
+                "type_equal":stat.S_IFMT(by_path.st_mode)==stat.S_IFMT(by_fd.st_mode),
+                "mode_equal":by_path.st_mode==by_fd.st_mode,
+                "size_equal":by_path.st_size==by_fd.st_size,
+                "mtime_equal":by_path.st_mtime_ns==by_fd.st_mtime_ns,
+                "nlink_equal":by_path.st_nlink==by_fd.st_nlink,
+                "birthtime_available":birth_available,
+                "birthtime_equal":birth_available and by_path.st_birthtime_ns==by_fd.st_birthtime_ns,
+                "ctime_equal":by_path.st_ctime_ns==by_fd.st_ctime_ns,
+                "old_full_revision_equal":old_equal,
+                "normalized_cross_view_equal":normalized_equal,
+                "repeated_path_revision_equal":validator._file_revision(by_path)==validator._file_revision(path_repeat),
+                "repeated_descriptor_revision_equal":validator._file_revision(by_fd)==validator._file_revision(fd_repeat),
+                "same_path_revision_changed":validator._file_revision(path_before)!=validator._file_revision(by_path),
+                "same_descriptor_revision_changed":validator._file_revision(fd_before)!=validator._file_revision(by_fd),
+            }
+            print("FS001_METADATA_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True))
+            self.assertTrue(normalized_equal,"normalized cross-view revision mismatch")
+            return diagnostic
+
         probe=self.parent/"fictional-metadata-probe"
         probe.write_bytes(b"old")
-        before_path=probe.lstat()
-        with probe.open("rb") as stream:
-            before_fd=os.fstat(stream.fileno())
+        before_path,before_fd,_,_=views(probe)
         probe.write_bytes(b"new")
         os.utime(probe,ns=(before_path.st_atime_ns,before_path.st_mtime_ns+2_000_000_000))
-        by_path=probe.lstat()
-        with probe.open("rb") as stream:
-            by_fd=os.fstat(stream.fileno())
-        birth_available=hasattr(by_path,"st_birthtime_ns") and hasattr(by_fd,"st_birthtime_ns")
-        diagnostic={
-            "python_version":".".join(str(part) for part in sys.version_info[:3]),
-            "dev_equal":by_path.st_dev==by_fd.st_dev,
-            "ino_equal":by_path.st_ino==by_fd.st_ino,
-            "type_equal":stat.S_IFMT(by_path.st_mode)==stat.S_IFMT(by_fd.st_mode),
-            "mode_equal":by_path.st_mode==by_fd.st_mode,
-            "size_equal":by_path.st_size==by_fd.st_size,
-            "mtime_equal":by_path.st_mtime_ns==by_fd.st_mtime_ns,
-            "nlink_equal":by_path.st_nlink==by_fd.st_nlink,
-            "birthtime_available":birth_available,
-            "birthtime_equal":birth_available and by_path.st_birthtime_ns==by_fd.st_birthtime_ns,
-            "ctime_equal":by_path.st_ctime_ns==by_fd.st_ctime_ns,
-            "same_path_revision_changed":validator._file_revision(before_path)!=validator._file_revision(by_path),
-            "same_descriptor_revision_changed":validator._file_revision(before_fd)!=validator._file_revision(by_fd),
-        }
-        print("FS001_METADATA_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True))
-        self.assertEqual(validator._cross_view_revision(by_path),validator._cross_view_revision(by_fd))
-        self.assertTrue(diagnostic["same_path_revision_changed"])
-        self.assertTrue(diagnostic["same_descriptor_revision_changed"])
+        modified=observe("modified_probe",probe,(before_path,before_fd))
+        self.assertTrue(modified["same_path_revision_changed"])
+        self.assertTrue(modified["same_descriptor_revision_changed"])
+
+        # Reproduce the actual test fixture copy path from setUp() and the
+        # subsequent rehash path, not just an independently created probe.
+        observe("untouched_copied_manifest",self.bundle/"manifest.json")
+        metric_path=self.bundle/"metrics.json"
+        metric_before,metric_fd_before,_,_=views(metric_path)
+        metric_original=metric_path.read_bytes()
+        self.mutate("metrics.json",lambda d:d["samples"][0].update(available_percent=36))
+        self.assertTrue(metric_path.read_bytes()!=metric_original,"fixture bytes did not change")
+        observe("copied_rehashed_metrics",metric_path,(metric_before,metric_fd_before))
+
+        # A separate copied fictional file, with delayed metadata change and
+        # deliberately old mtime, adds a CPython cross-view witness without
+        # mutating the committed fixture or asserting a discrepancy must occur.
+        copied=self.parent/"fictional-copied-probe"
+        shutil.copy2(probe,copied)
+        time.sleep(0.1)
+        copied_info=copied.lstat()
+        os.utime(copied,ns=(copied_info.st_atime_ns,copied_info.st_mtime_ns-86_400_000_000_000))
+        observe("copied_old_mtime_probe",copied)
 
     def test_same_size_file_mutation_after_read_detected_without_reopening_for_parse(self):
         # Deterministic local fault injection, not a claim of protection
