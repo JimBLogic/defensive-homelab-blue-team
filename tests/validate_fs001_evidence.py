@@ -80,8 +80,24 @@ def _identity(info):
 
 
 def _file_revision(info):
+    # Compare like with like: repeated path observations or repeated fstat
+    # observations preserve every available revision field, including ctime.
     return (*_identity(info), info.st_size, info.st_mtime_ns,
             info.st_ctime_ns, info.st_nlink)
+
+
+def _cross_view_revision(info, windows=None):
+    # CPython Windows path stat/lstat retain creation time in deprecated
+    # st_ctime, whereas fstat can expose FILE_BASIC_INFO.ChangeTime. Do not
+    # compare these different meanings. Their common birth time, exact
+    # volume/file identity, type/mode, size, mtime and link count still match.
+    # https://github.com/python/cpython/issues/157671
+    if windows is None:
+        windows = os.name == 'nt'
+    if windows:
+        birth = getattr(info, 'st_birthtime_ns', info.st_ctime_ns)
+        return (*_identity(info), info.st_size, info.st_mtime_ns, birth, info.st_nlink)
+    return _file_revision(info)
 
 
 class BundleReader:
@@ -103,6 +119,7 @@ class BundleReader:
         self.fd = None
         self.root_identity = None
         self.revisions = {}
+        self.handles = {}
 
     def __enter__(self):
         try:
@@ -111,6 +128,7 @@ class BundleReader:
                 info = path.lstat()
                 require(stat.S_ISDIR(info.st_mode) and not _reparse_or_link(info),
                         'BUNDLE_PATH')
+            require(os.name != 'nt' or info.st_ino != 0, 'BUNDLE_PATH')
             self.root_identity = _identity(info)
             if os.open in os.supports_dir_fd and hasattr(os, 'O_DIRECTORY'):
                 self.fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY |
@@ -124,6 +142,9 @@ class BundleReader:
             raise
 
     def close(self):
+        for fd, _ in self.handles.values():
+            os.close(fd)
+        self.handles.clear()
         if self.fd is not None:
             os.close(self.fd)
             self.fd = None
@@ -157,7 +178,8 @@ class BundleReader:
     @staticmethod
     def _check_regular(info):
         require(stat.S_ISREG(info.st_mode) and not _reparse_or_link(info)
-                and info.st_nlink == 1, 'ARTIFACT_TYPE')
+                and info.st_nlink == 1 and (os.name != 'nt' or info.st_ino != 0),
+                'ARTIFACT_TYPE')
         require(0 < info.st_size <= MAX_FILE_BYTES, 'ARTIFACT_SIZE')
 
     def read(self, name):
@@ -171,10 +193,11 @@ class BundleReader:
             fd = os.open(name, flags, dir_fd=self.fd)
         else:
             fd = os.open(self.root / name, flags)
+        kept = False
         try:
             opened = os.fstat(fd)
             self._check_regular(opened)
-            require(_file_revision(before) == _file_revision(opened),
+            require(_cross_view_revision(before) == _cross_view_revision(opened),
                     'ARTIFACT_CHANGED')
             with os.fdopen(fd, 'rb', closefd=False) as stream:
                 raw = stream.read(MAX_FILE_BYTES + 1)
@@ -182,20 +205,30 @@ class BundleReader:
                     'ARTIFACT_CHANGED')
             require(_file_revision(os.fstat(fd)) == _file_revision(opened),
                     'ARTIFACT_CHANGED')
+            end = self._lstat(name)
+            require(not _reparse_or_link(end) and _file_revision(end) == _file_revision(before),
+                    'ARTIFACT_CHANGED')
+            self.revisions[name] = _file_revision(end)
+            # Keep at most the four allowlisted handles until finish. This
+            # preserves same-handle metadata-change checks after the read,
+            # even on Windows where path ctime is still creation time.
+            self.handles[name] = (fd, _file_revision(opened))
+            kept = True
+            return raw
         finally:
-            os.close(fd)
-        end = self._lstat(name)
-        require(not _reparse_or_link(end) and _file_revision(end) == _file_revision(before),
-                'ARTIFACT_CHANGED')
-        self.revisions[name] = _file_revision(end)
-        return raw
+            if not kept:
+                os.close(fd)
 
     def finish(self):
         self._check_layout()
-        require(set(self.revisions) == FILES, 'BUNDLE_LAYOUT')
+        require(set(self.revisions) == FILES and set(self.handles) == FILES, 'BUNDLE_LAYOUT')
         for name, revision in self.revisions.items():
             info = self._lstat(name)
-            require(not _reparse_or_link(info) and _file_revision(info) == revision,
+            fd, handle_revision = self.handles[name]
+            opened = os.fstat(fd)
+            require(not _reparse_or_link(info) and _file_revision(info) == revision and
+                    _file_revision(opened) == handle_revision and
+                    _cross_view_revision(info) == _cross_view_revision(opened),
                     'ARTIFACT_CHANGED')
 
 

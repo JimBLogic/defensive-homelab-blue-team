@@ -6,9 +6,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -384,25 +386,109 @@ class FS001EvidenceTests(unittest.TestCase):
             os.mkfifo(source)
             self.cli(1,error_code="ARTIFACT_TYPE")
 
+    def test_windows_cross_view_uses_compatible_exact_fields_without_weakening_same_view(self):
+        # CPython >=3.12 may give Windows lstat a creation-time ctime but
+        # fstat a metadata-change ctime for the SAME file. The physical runner
+        # must still compare identity, type, size, mtime, link count, birthtime.
+        # Regression model: https://github.com/python/cpython/issues/157671
+        data=dict(st_dev=7,st_ino=17,st_mode=stat.S_IFREG|0o644,st_size=123,
+                  st_mtime_ns=2000,st_ctime_ns=1000,st_nlink=1,st_birthtime_ns=1000,
+                  st_file_attributes=0)
+        by_path=SimpleNamespace(**data)
+        by_fd=SimpleNamespace(**(data|{"st_ctime_ns":3000}))
+        self.assertEqual(validator._cross_view_revision(by_path,windows=True),
+                         validator._cross_view_revision(by_fd,windows=True))
+        self.assertNotEqual(validator._cross_view_revision(by_path,windows=False),
+                            validator._cross_view_revision(by_fd,windows=False))
+        self.assertNotEqual(validator._file_revision(by_path),validator._file_revision(by_fd))
+        for field,value in (("st_dev",8),("st_ino",18),("st_mode",stat.S_IFREG|0o600),
+                            ("st_size",124),("st_mtime_ns",2001),("st_nlink",2),
+                            ("st_birthtime_ns",1001)):
+            with self.subTest(field=field):
+                changed=SimpleNamespace(**(vars(by_fd)|{field:value}))
+                self.assertNotEqual(validator._cross_view_revision(by_path,windows=True),
+                                    validator._cross_view_revision(changed,windows=True))
+        # Older Windows Python without birthtime_ns must not ignore ctime.
+        no_birth={k:v for k,v in data.items() if k!="st_birthtime_ns"}
+        old_path=SimpleNamespace(**no_birth)
+        old_fd=SimpleNamespace(**(no_birth|{"st_ctime_ns":3000}))
+        self.assertNotEqual(validator._cross_view_revision(old_path,windows=True),
+                            validator._cross_view_revision(old_fd,windows=True))
+        reparse=SimpleNamespace(**(data|{"st_file_attributes":0x400}))
+        with self.assertRaises(validator.EvidenceError) as failure:
+            validator.BundleReader._check_regular(reparse)
+        self.assertEqual(failure.exception.code,"ARTIFACT_TYPE")
+
+    def test_native_fixture_metadata_cross_view_diagnostic_and_same_view_mutation(self):
+        # Native hosted Windows/Linux diagnostic, not real workstation data.
+        # Emit only comparison BOOLEANS and Python version, never file paths,
+        # device/inode identifiers or raw timestamps.
+        probe=self.parent/"fictional-metadata-probe"
+        probe.write_bytes(b"old")
+        before_path=probe.lstat()
+        with probe.open("rb") as stream:
+            before_fd=os.fstat(stream.fileno())
+        probe.write_bytes(b"new")
+        os.utime(probe,ns=(before_path.st_atime_ns,before_path.st_mtime_ns+2_000_000_000))
+        by_path=probe.lstat()
+        with probe.open("rb") as stream:
+            by_fd=os.fstat(stream.fileno())
+        birth_available=hasattr(by_path,"st_birthtime_ns") and hasattr(by_fd,"st_birthtime_ns")
+        diagnostic={
+            "python_version":".".join(str(part) for part in sys.version_info[:3]),
+            "dev_equal":by_path.st_dev==by_fd.st_dev,
+            "ino_equal":by_path.st_ino==by_fd.st_ino,
+            "type_equal":stat.S_IFMT(by_path.st_mode)==stat.S_IFMT(by_fd.st_mode),
+            "mode_equal":by_path.st_mode==by_fd.st_mode,
+            "size_equal":by_path.st_size==by_fd.st_size,
+            "mtime_equal":by_path.st_mtime_ns==by_fd.st_mtime_ns,
+            "nlink_equal":by_path.st_nlink==by_fd.st_nlink,
+            "birthtime_available":birth_available,
+            "birthtime_equal":birth_available and by_path.st_birthtime_ns==by_fd.st_birthtime_ns,
+            "ctime_equal":by_path.st_ctime_ns==by_fd.st_ctime_ns,
+            "same_path_revision_changed":validator._file_revision(before_path)!=validator._file_revision(by_path),
+            "same_descriptor_revision_changed":validator._file_revision(before_fd)!=validator._file_revision(by_fd),
+        }
+        print("FS001_METADATA_DIAGNOSTIC "+json.dumps(diagnostic,sort_keys=True))
+        self.assertEqual(validator._cross_view_revision(by_path),validator._cross_view_revision(by_fd))
+        self.assertTrue(diagnostic["same_path_revision_changed"])
+        self.assertTrue(diagnostic["same_descriptor_revision_changed"])
+
     def test_same_size_file_mutation_after_read_detected_without_reopening_for_parse(self):
         # Deterministic local fault injection, not a claim of protection
         # against all concurrent hostile filesystem agents.
         original_read=validator.BundleReader.read
+        original=(self.bundle/"metrics.json").read_bytes()
         changed=[]
+        blocked=[]
         def read_then_mutate(reader,name):
             raw=original_read(reader,name)
             if name=="metrics.json":
                 replacement=raw.replace(b'"available_percent": 35',b'"available_percent": 36',1)
                 self.assertEqual(len(replacement),len(raw))
                 self.assertNotEqual(replacement,raw)
-                (self.bundle/name).write_bytes(replacement)
+                try:
+                    (self.bundle/name).write_bytes(replacement)
+                except PermissionError:
+                    # Some native Windows sharing modes may prevent this
+                    # attempted write against a retained read handle. Still
+                    # require failure-closed and exact unmodified bytes.
+                    blocked.append(name)
+                    raise
                 changed.append(name)
             return raw
         with patch.object(validator.BundleReader,"read",read_then_mutate):
             with self.assertRaises(validator.EvidenceError) as failure:
                 validator.validate_bundle(self.bundle)
-        self.assertEqual(failure.exception.code,"ARTIFACT_CHANGED")
-        self.assertEqual(changed,["metrics.json"])
+        if blocked:
+            self.assertEqual(blocked,["metrics.json"])
+            self.assertEqual(changed,[])
+            self.assertEqual(failure.exception.code,"BUNDLE_UNREADABLE")
+            self.assertEqual((self.bundle/"metrics.json").read_bytes(),original)
+        else:
+            self.assertEqual(failure.exception.code,"ARTIFACT_CHANGED")
+            self.assertEqual(changed,["metrics.json"])
+            self.assertNotEqual((self.bundle/"metrics.json").read_bytes(),original)
 
     def test_unknown_fields_and_private_values_refused_without_echo(self):
         cases = (

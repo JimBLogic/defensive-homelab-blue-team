@@ -2,12 +2,16 @@
 
 import hashlib
 import json
-import os
 from pathlib import Path
 import stat
 import subprocess
 import sys
 import tempfile
+
+# Share the validator's portable bounded reader; avoid a separate Windows
+# lstat/fstat compatibility implementation or bytecode writes to the checkout.
+sys.dont_write_bytecode = True
+from validate_fs001_evidence import BundleReader
 
 
 TESTS = Path(__file__).resolve().parent
@@ -37,11 +41,6 @@ def _link_or_reparse(info):
     )
 
 
-def _revision(info):
-    return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
-            info.st_mtime_ns, info.st_ctime_ns, info.st_nlink)
-
-
 def _require_layout(folder):
     # All directories and all direct file names must match the reviewed
     # local layout; no symlink/junction or extra entry is accepted.
@@ -49,7 +48,12 @@ def _require_layout(folder):
         info = directory.lstat()
         if not stat.S_ISDIR(info.st_mode) or _link_or_reparse(info):
             raise ValueError("Unsafe fixture directory")
-    if set(entry.name for entry in folder.iterdir()) != set(FILES):
+    found = set()
+    for entry in folder.iterdir():
+        if entry.name not in FILES or entry.name in found:
+            raise ValueError("Unexpected fixture layout")
+        found.add(entry.name)
+    if found != set(FILES):
         raise ValueError("Unexpected fixture layout")
     # Inspect all four entries before opening even the manifest.
     for name in FILES:
@@ -62,33 +66,20 @@ def _require_regular(info):
         raise ValueError("Unsafe fixture file")
 
 
-def read_local_file(folder, name):
-    """Fixed local file names, bounded binary reads, no link traversal."""
+def _bounded_read(reader, name):
     if name not in FILES:
         raise ValueError("Unexpected fixture filename")
-    path = folder / name
-    before = path.lstat()
-    _require_regular(before)
-    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
-             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    fd = os.open(path, flags)
-    try:
-        opened = os.fstat(fd)
-        _require_regular(opened)
-        if _revision(opened) != _revision(before):
-            raise ValueError("Fixture changed")
-        with os.fdopen(fd, "rb", closefd=False) as stream:
-            raw = stream.read(MAX_FILE_BYTES)
-        if (len(raw) != opened.st_size or len(raw) >= MAX_FILE_BYTES
-                or _revision(os.fstat(fd)) != _revision(opened)):
-            raise ValueError("Fixture changed")
-    finally:
-        os.close(fd)
-    after = path.lstat()
-    _require_regular(after)
-    if _revision(after) != _revision(before):
-        raise ValueError("Fixture changed")
+    raw = reader.read(name)
+    if not 0 < len(raw) < MAX_FILE_BYTES:
+        raise ValueError("Unsafe fixture file")
     return raw
+
+
+def read_local_file(folder, name):
+    """Fixed local names, shared portable guard, no direct path traversal."""
+    _require_layout(folder)
+    with BundleReader(folder) as reader:
+        return _bounded_read(reader, name)
 
 
 def manifest_artifacts(manifest):
@@ -112,20 +103,22 @@ def manifest_artifacts(manifest):
 
 
 def snapshot(folder, reviewed=False):
-    """Pin the committed manifest first; never read unknown paths."""
+    """Pin the committed manifest first, then read the four approved files."""
     _require_layout(folder)
-    manifest_raw = read_local_file(folder, "manifest.json")
-    if reviewed and hashlib.sha256(manifest_raw).hexdigest() != REVIEWED_MANIFEST_SHA256:
-        raise ValueError("Reviewed fixture manifest changed")
-    declared = manifest_artifacts(json.loads(manifest_raw)) if reviewed else None
-    result = {"manifest.json": manifest_raw}
-    for name in ARTIFACTS:
-        raw = read_local_file(folder, name)
-        if reviewed:
-            item = declared[name]
-            if item["bytes"] != len(raw) or item["sha256"] != hashlib.sha256(raw).hexdigest():
-                raise ValueError("Reviewed fixture artifact changed")
-        result[name] = raw
+    with BundleReader(folder) as reader:
+        manifest_raw = _bounded_read(reader, "manifest.json")
+        if reviewed and hashlib.sha256(manifest_raw).hexdigest() != REVIEWED_MANIFEST_SHA256:
+            raise ValueError("Reviewed fixture manifest changed")
+        declared = manifest_artifacts(json.loads(manifest_raw)) if reviewed else None
+        result = {"manifest.json": manifest_raw}
+        for name in ARTIFACTS:
+            raw = _bounded_read(reader, name)
+            if reviewed:
+                item = declared[name]
+                if item["bytes"] != len(raw) or item["sha256"] != hashlib.sha256(raw).hexdigest():
+                    raise ValueError("Reviewed fixture artifact changed")
+            result[name] = raw
+        reader.finish()
     return result
 
 
@@ -214,7 +207,6 @@ def run_case(original, mutate, expected_code, checks):
             and result.get("synthetic") is True
             and all(result.get(flag) is False for flag in FALSE_FLAGS)
             and all(result.get(key) == value for key, value in checks.items())
-            and set(entry.name for entry in folder.iterdir()) == set(FILES)
             and snapshot(folder) == before
         )
         # Display only known controlled status values, never process output,
