@@ -4,6 +4,8 @@
 
 **READY FOR OPERATOR REVIEW · LIVE RESULT NOT VERIFIED.** This is a checklist, not a result or a claim that the historical FS-001 issue is closed. Work on an authorized lab only. Do not change a daily-use workstation or fill a real disk to manufacture a finding.
 
+Before accessing a live lab, practise the [FS-001 evidence pack](fs001-evidence-pack.md) entirely offline. It validates a fictional timeline and decisions; it cannot complete this exercise.
+
 ## 1. Choose one execution path
 
 | Existing installation | New isolated lab |

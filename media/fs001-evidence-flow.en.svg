@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="674" viewBox="0 0 440 674" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">FS-001 evidence trail</title>
+  <desc id="desc">Fictional workflow: establish baseline; record the synthetic warning; require a fresh valid recovery measurement; review the private evidence pack. A disappeared warning alone is unknown. Physical validation remains pending.</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#63c7e8"/></marker></defs>
+  <rect width="440" height="674" rx="22" fill="#0c1a2c"/>
+  <text x="20" y="32" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" fill="#63c7e8">FS-001 · OFFLINE PRACTICE</text>
+  <text x="20" y="70" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#ffffff">From alert to evidence</text>
+  <rect x="18" y="96" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="125" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">01 · Establish a baseline</text>
+  <text x="32" y="155" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Check source and scope</text>
+  <text x="32" y="182" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Capture dated measurements.</text>
+  <path d="M220 205V222" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="224" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="253" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">02 · Investigate a warning</text>
+  <text x="32" y="283" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Record the warning evidence</text>
+  <text x="32" y="310" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Decide impact and uncertainty.</text>
+  <path d="M220 333V350" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="352" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="381" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">03 · Verify recovery</text>
+  <text x="32" y="411" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Require valid, fresh telemetry</text>
+  <text x="32" y="438" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#ffca73">No sample? Keep it unresolved.</text>
+  <path d="M220 461V478" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="480" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="509" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">04 · Review the evidence pack</text>
+  <text x="32" y="539" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Check fields and integrity</text>
+  <text x="32" y="566" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Human review is still required.</text>
+  <text x="20" y="623" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#ffca73">Fictional workflow · no disk changes</text>
+  <text x="20" y="651" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="500" fill="#e9f6ff">Physical validation remains pending.</text>
+</svg>

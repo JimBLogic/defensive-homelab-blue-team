@@ -4,6 +4,8 @@
 
 **PREPARADO PARA REVISIÓN DEL OPERADOR · RESULTADO REAL SIN VERIFICAR.** Es una lista de comprobaciones, no un resultado ni una afirmación de que FS-001 esté cerrado. Trabaja únicamente en un laboratorio autorizado. No alteres tu equipo de uso diario ni llenes un disco real para provocar un hallazgo.
 
+Antes de acceder a un laboratorio real, practica con el [paquete de evidencia FS-001](fs001-evidence-pack.es.md) sin conexión. Comprueba una cronología y decisiones ficticias; no permite completar este ejercicio.
+
 ## 1. Elige una vía de ejecución
 
 | Instalación existente | Nuevo laboratorio aislado |

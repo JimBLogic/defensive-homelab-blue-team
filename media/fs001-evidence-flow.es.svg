@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="674" viewBox="0 0 440 674" role="img" aria-labelledby="title desc" xml:lang="es">
+  <title id="title">Rastro de evidencia FS-001</title>
+  <desc id="desc">Flujo ficticio: establecer la línea base; registrar la alerta sintética; exigir una medida de recuperación válida y reciente; revisar el paquete de evidencia privado. Si solo desaparece la alerta, el estado es desconocido. Validación física pendiente.</desc>
+  <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#63c7e8"/></marker></defs>
+  <rect width="440" height="674" rx="22" fill="#0c1a2c"/>
+  <text x="20" y="32" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" fill="#63c7e8">FS-001 · PRÁCTICA SIN CONEXIÓN</text>
+  <text x="20" y="70" font-family="Arial,Helvetica,sans-serif" font-size="26" font-weight="700" fill="#ffffff">De la alerta a la evidencia</text>
+  <rect x="18" y="96" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="125" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">01 · Establecer la línea base</text>
+  <text x="32" y="155" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Comprobar fuente y alcance</text>
+  <text x="32" y="182" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Registrar mediciones fechadas.</text>
+  <path d="M220 205V222" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="224" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="253" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">02 · Investigar una alerta</text>
+  <text x="32" y="283" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Registrar la evidencia de alerta</text>
+  <text x="32" y="310" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Evaluar impacto e incertidumbre.</text>
+  <path d="M220 333V350" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="352" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="381" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">03 · Verificar la recuperación</text>
+  <text x="32" y="411" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Exigir telemetría válida y reciente</text>
+  <text x="32" y="438" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#ffca73">¿Sin muestra? Sigue sin resolverse.</text>
+  <path d="M220 461V478" stroke="#63c7e8" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <rect x="18" y="480" width="404" height="108" rx="14" fill="#16304a" stroke="#315871" stroke-width="2"/>
+  <text x="32" y="509" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#63c7e8">04 · Revisar el paquete</text>
+  <text x="32" y="539" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="500" fill="#e9f6ff">Comprobar campos e integridad</text>
+  <text x="32" y="566" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" fill="#e9f6ff">Requiere revisión humana.</text>
+  <text x="20" y="623" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#ffca73">Flujo ficticio · sin modificar discos</text>
+  <text x="20" y="651" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="500" fill="#e9f6ff">Validación física pendiente.</text>
+</svg>

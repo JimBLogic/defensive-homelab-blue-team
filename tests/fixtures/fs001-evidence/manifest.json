@@ -1,0 +1,23 @@
+{
+  "schema": "homelab-fs001-manifest-v1",
+  "synthetic": true,
+  "case_id": "FS-001-SYNTHETIC",
+  "target": "synthetic-filesystem",
+  "artifacts": [
+    {
+      "path": "metrics.json",
+      "bytes": 969,
+      "sha256": "d77e0c867ea3991e27213e99e04361e07abe3bd0404a0c93ff0a7416d2a52fb1"
+    },
+    {
+      "path": "alerts.json",
+      "bytes": 786,
+      "sha256": "4b71e167c74a4854f8ae42dbf74438800dd964ae7a7129e9d5f75e5c86071c33"
+    },
+    {
+      "path": "decision.json",
+      "bytes": 595,
+      "sha256": "46ac1c930a669040b485dc3a107e0e7a6b258798f3e725f8aa838463c54f7f04"
+    }
+  ]
+}

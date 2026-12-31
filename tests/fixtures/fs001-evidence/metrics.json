@@ -1,0 +1,46 @@
+{
+  "schema": "homelab-fs001-metrics-v1",
+  "synthetic": true,
+  "case_id": "FS-001-SYNTHETIC",
+  "target": "synthetic-filesystem",
+  "clock": "relative-seconds",
+  "unit": "percent",
+  "samples": [
+    {
+      "t_seconds": 0,
+      "observation": "fresh",
+      "available_percent": 35,
+      "sample_age_seconds": 0
+    },
+    {
+      "t_seconds": 60,
+      "observation": "fresh",
+      "available_percent": 14,
+      "sample_age_seconds": 0
+    },
+    {
+      "t_seconds": 120,
+      "observation": "fresh",
+      "available_percent": 14,
+      "sample_age_seconds": 0
+    },
+    {
+      "t_seconds": 180,
+      "observation": "fresh",
+      "available_percent": 14,
+      "sample_age_seconds": 0
+    },
+    {
+      "t_seconds": 240,
+      "observation": "fresh",
+      "available_percent": 15,
+      "sample_age_seconds": 0
+    },
+    {
+      "t_seconds": 300,
+      "observation": "fresh",
+      "available_percent": 35,
+      "sample_age_seconds": 0
+    }
+  ]
+}

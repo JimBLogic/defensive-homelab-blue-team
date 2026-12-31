@@ -1,0 +1,100 @@
+name: FS-001 fictional evidence validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fs001-evidence.yml'
+      - '.gitattributes'
+      - 'tests/validate_fs001_evidence.py'
+      - 'tests/test_fs001_evidence.py'
+      - 'tests/check_fs001_exhaustive.py'
+      - 'tests/demo_fs001_evidence.py'
+      - 'tests/fixtures/fs001-evidence/**'
+  pull_request:
+    paths:
+      - '.github/workflows/fs001-evidence.yml'
+      - '.gitattributes'
+      - 'tests/validate_fs001_evidence.py'
+      - 'tests/test_fs001_evidence.py'
+      - 'tests/check_fs001_exhaustive.py'
+      - 'tests/demo_fs001_evidence.py'
+      - 'tests/fixtures/fs001-evidence/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fs001-evidence-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-evidence:
+    name: Fictional evidence on ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-amd64
+            os: ubuntu-24.04
+            python: python3
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            python: python3
+          - platform: windows-amd64
+            os: windows-2025
+            python: python
+    defaults:
+      run:
+        working-directory: "training checkout"
+    steps:
+      - name: Check out fictional evidence fixtures
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: "training checkout"
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+
+      - name: Check native Python and checkout path
+        run: >-
+          ${{ matrix.python }} -B -c "import pathlib,platform,sys;
+          assert ' ' in pathlib.Path.cwd().name;
+          machine=platform.machine().lower();
+          actual=platform.system().lower()+'-'+{'x86_64':'amd64','amd64':'amd64','aarch64':'arm64','arm64':'arm64'}.get(machine,machine);
+          assert actual=='${{ matrix.platform }}',actual;
+          print(sys.version.split()[0],actual)"
+
+      - name: Validate fictional evidence counterexamples
+        run: ${{ matrix.python }} -B -m unittest discover -s tests -p test_fs001_evidence.py -v
+
+      - name: Run the four fictional operator decisions
+        run: ${{ matrix.python }} -B tests/demo_fs001_evidence.py
+
+      - name: Check exhaustive fictional claim matrix (Linux amd64 only)
+        if: matrix.platform == 'linux-amd64'
+        run: ${{ matrix.python }} -B tests/check_fs001_exhaustive.py
+
+      # Independently pin the reviewed fictional manifest bytes; an intentional
+      # fixture update must also review this anchor.
+      - name: Check the committed positive evidence fixture and external anchor (no collection)
+        run: >-
+          ${{ matrix.python }} -B -c "import json,subprocess,sys;
+          p=subprocess.run([sys.executable,'-B','tests/validate_fs001_evidence.py','tests/fixtures/fs001-evidence','--expected-manifest-sha256','6826ff82bfdba6f4501b792b82dfb6b51e94eb11343480ef7610bdc666c1c997'],capture_output=True,text=True);
+          assert p.returncode==0,p.returncode;
+          result=json.loads(p.stdout);
+          assert result['status']=='PASS_SYNTHETIC_EVIDENCE_ONLY',result['status'];
+          assert all(result[k] is False for k in ('live_verified','fs001_closed','operational_exercise_completed','independent_proof','physical_hardware_verified','notification_delivery_verified'));
+          print(result['status'])"
+
+      - name: Reject a deliberately wrong external manifest anchor
+        run: >-
+          ${{ matrix.python }} -B -c "import json,subprocess,sys;
+          p=subprocess.run([sys.executable,'-B','tests/validate_fs001_evidence.py','tests/fixtures/fs001-evidence','--expected-manifest-sha256','0'*64],capture_output=True,text=True);
+          assert p.returncode==1,p.returncode;
+          result=json.loads(p.stdout);
+          assert result['status']=='REJECTED_SYNTHETIC_EVIDENCE',result['status'];
+          assert all(result[k] is False for k in ('live_verified','fs001_closed','operational_exercise_completed','independent_proof','physical_hardware_verified','notification_delivery_verified'));
+          print('PASS: wrong fictional manifest anchor rejected')"
